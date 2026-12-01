@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef, createContext, useContext } from "react";
+import { useState, useEffect, useRef, createContext, useContext, lazy, Suspense } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+const LandingPage = lazy(() => import("./LandingPage"));
 import { auth, db, storage } from "./firebase";
 import translations from "./translations";
 import "./App.css";
@@ -33,6 +35,34 @@ import {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const inviteCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+
+// ─── Animation Variants ───
+const fadeUp = {
+  hidden: { opacity: 0, y: 16 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] } },
+};
+const fadeIn = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.2 } },
+};
+const scaleIn = {
+  hidden: { opacity: 0, scale: 0.96, y: 8 },
+  visible: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } },
+  exit: { opacity: 0, scale: 0.96, y: 8, transition: { duration: 0.18, ease: [0.4, 0, 1, 1] } },
+};
+const overlayVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.22 } },
+  exit: { opacity: 0, transition: { duration: 0.18 } },
+};
+const staggerContainer = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.055, delayChildren: 0.05 } },
+};
+const listItem = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } },
+};
 
 // ─── Language System ───
 const LangContext = createContext();
@@ -134,7 +164,20 @@ function useToast() {
   };
   const ToastContainer = () => (
     <div className="toast-container">
-      {toasts.map((t) => <div key={t.id} className={`toast toast-${t.type}`}>{t.message}</div>)}
+      <AnimatePresence>
+        {toasts.map((t) => (
+          <motion.div
+            key={t.id}
+            className={`toast toast-${t.type}`}
+            initial={{ opacity: 0, x: 40, scale: 0.95 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 40, scale: 0.95 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {t.message}
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </div>
   );
   return { show, ToastContainer };
@@ -143,16 +186,32 @@ function useToast() {
 // ─── Confirm Dialog ───
 function ConfirmDialog({ title, message, onConfirm, onCancel }) {
   return (
-    <div className="confirm-overlay" onClick={onCancel}>
-      <div className="confirm-box" onClick={(e) => e.stopPropagation()}>
-        <h3>{title}</h3>
-        <p>{message}</p>
-        <div className="confirm-actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn-danger-solid" onClick={onConfirm}>Delete</button>
-        </div>
-      </div>
-    </div>
+    <AnimatePresence>
+      <motion.div
+        className="confirm-overlay"
+        variants={overlayVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        onClick={onCancel}
+      >
+        <motion.div
+          className="confirm-box"
+          variants={scaleIn}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <h3>{title}</h3>
+          <p>{message}</p>
+          <div className="confirm-actions">
+            <button className="btn" onClick={onCancel}>Cancel</button>
+            <button className="btn btn-danger-solid" onClick={onConfirm}>Delete</button>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 }
 
@@ -198,29 +257,39 @@ function AuthPage() {
   const handleKey = (e) => { if (e.key === "Enter") handleSubmit(); };
 
   return (
-    <div className="auth-page"><div className="auth-container">
-      <div className="auth-brand"><h1>{Icons.scale} LexCRM</h1><p>Legal Practice Manager</p></div>
-      <div className="auth-card">
-        <h2>{showReset ? "Reset Password" : isLogin ? "Sign In" : "Create Account"}</h2>
-        <p className="subtitle">{showReset ? "We'll send you a reset link" : isLogin ? "Welcome back" : "Get started for free"}</p>
-        {error && <div className="auth-error">{error}</div>}
-        {success && <div className="auth-success">{success}</div>}
-        <div className="form-group"><label>Email</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={handleKey} placeholder="you@lawfirm.com" /></div>
-        {!showReset && <div className="form-group"><label>Password</label><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handleKey} placeholder="At least 6 characters" /></div>}
-        {showReset ? (
-          <>
-            <button className="btn btn-primary btn-full" onClick={handleReset} disabled={loading}>{loading ? "Sending..." : "Send Reset Email"}</button>
-            <div className="auth-switch"><button onClick={() => { setShowReset(false); setError(""); setSuccess(""); }}>← Back to Sign In</button></div>
-          </>
-        ) : (
-          <>
-            <button className="btn btn-primary btn-full" onClick={handleSubmit} disabled={loading}>{loading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}</button>
-            {isLogin && <div className="auth-switch" style={{ marginTop: 12, marginBottom: 4 }}><button onClick={() => { setShowReset(true); setError(""); setSuccess(""); }}>Forgot password?</button></div>}
-            <div className="auth-switch">{isLogin ? "Don't have an account? " : "Already have an account? "}<button onClick={() => { setIsLogin(!isLogin); setError(""); setSuccess(""); }}>{isLogin ? "Sign Up" : "Sign In"}</button></div>
-          </>
-        )}
-      </div>
-    </div></div>
+    <div className="auth-page">
+      <motion.div
+        className="auth-container"
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+      >
+        <motion.div className="auth-brand" variants={fadeUp}>
+          <h1>{Icons.scale} LexCRM</h1>
+          <p>Legal Practice Manager</p>
+        </motion.div>
+        <motion.div className="auth-card" variants={fadeUp}>
+          <h2>{showReset ? "Reset Password" : isLogin ? "Sign In" : "Create Account"}</h2>
+          <p className="subtitle">{showReset ? "We'll send you a reset link" : isLogin ? "Welcome back" : "Get started for free"}</p>
+          {error && <div className="auth-error">{error}</div>}
+          {success && <div className="auth-success">{success}</div>}
+          <div className="form-group"><label>Email</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={handleKey} placeholder="you@lawfirm.com" /></div>
+          {!showReset && <div className="form-group"><label>Password</label><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handleKey} placeholder="At least 6 characters" /></div>}
+          {showReset ? (
+            <>
+              <motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} className="btn btn-primary btn-full" onClick={handleReset} disabled={loading}>{loading ? "Sending..." : "Send Reset Email"}</motion.button>
+              <div className="auth-switch"><button onClick={() => { setShowReset(false); setError(""); setSuccess(""); }}>← Back to Sign In</button></div>
+            </>
+          ) : (
+            <>
+              <motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} className="btn btn-primary btn-full" onClick={handleSubmit} disabled={loading}>{loading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}</motion.button>
+              {isLogin && <div className="auth-switch" style={{ marginTop: 12, marginBottom: 4 }}><button onClick={() => { setShowReset(true); setError(""); setSuccess(""); }}>Forgot password?</button></div>}
+              <div className="auth-switch">{isLogin ? "Don't have an account? " : "Already have an account? "}<button onClick={() => { setIsLogin(!isLogin); setError(""); setSuccess(""); }}>{isLogin ? "Sign Up" : "Sign In"}</button></div>
+            </>
+          )}
+        </motion.div>
+      </motion.div>
+    </div>
   );
 }
 
@@ -275,42 +344,54 @@ function FirmSetupPage({ user, onComplete }) {
   };
 
   return (
-    <div className="auth-page"><div className="auth-container">
-      <div className="auth-brand"><h1>{Icons.scale} LexCRM</h1><p>Legal Practice Manager</p></div>
-      <div className="auth-card">
-        {!mode && <>
-          <h2>Set Up Your Workspace</h2>
-          <p className="subtitle">Create a new firm or join an existing one</p>
-          <div className="setup-options">
-            <button className="setup-option" onClick={() => setMode("create")}>
-              <h3>{Icons.building} Create a New Firm</h3>
-              <p>Start a new workspace and invite your team</p>
-            </button>
-            <button className="setup-option" onClick={() => setMode("join")}>
-              <h3>{Icons.team} Join an Existing Firm</h3>
-              <p>Enter an invite code from your colleague</p>
-            </button>
-          </div>
-          <button className="nav-item" style={{ justifyContent: "center", marginTop: 8 }} onClick={() => signOut(auth)}>{Icons.logout}<span>Sign Out</span></button>
-        </>}
-        {mode === "create" && <>
-          <h2>Create Your Firm</h2>
-          <p className="subtitle">This will be your team's workspace name</p>
-          {error && <div className="auth-error">{error}</div>}
-          <div className="form-group"><label>Firm Name</label><input value={firmName} onChange={(e) => setFirmName(e.target.value)} placeholder="e.g. Santos & Associates" onKeyDown={(e) => e.key === "Enter" && createFirm()} /></div>
-          <button className="btn btn-primary btn-full" onClick={createFirm} disabled={loading}>{loading ? "Creating..." : "Create Firm"}</button>
-          <div className="auth-switch"><button onClick={() => { setMode(null); setError(""); }}>← Back</button></div>
-        </>}
-        {mode === "join" && <>
-          <h2>Join a Firm</h2>
-          <p className="subtitle">Enter the invite code shared by your admin</p>
-          {error && <div className="auth-error">{error}</div>}
-          <div className="form-group"><label>Invite Code</label><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="e.g. AB3F7K" maxLength={6} style={{ fontSize: 20, letterSpacing: 4, textAlign: "center", fontFamily: "'Courier New', monospace" }} onKeyDown={(e) => e.key === "Enter" && joinFirm()} /></div>
-          <button className="btn btn-primary btn-full" onClick={joinFirm} disabled={loading}>{loading ? "Joining..." : "Join Firm"}</button>
-          <div className="auth-switch"><button onClick={() => { setMode(null); setError(""); }}>← Back</button></div>
-        </>}
-      </div>
-    </div></div>
+    <div className="auth-page">
+      <motion.div className="auth-container" variants={staggerContainer} initial="hidden" animate="visible">
+        <motion.div className="auth-brand" variants={fadeUp}>
+          <h1>{Icons.scale} LexCRM</h1><p>Legal Practice Manager</p>
+        </motion.div>
+        <motion.div className="auth-card" variants={fadeUp}>
+          <AnimatePresence mode="wait">
+            {!mode && (
+              <motion.div key="choose" initial="hidden" animate="visible" exit={{ opacity: 0, y: -8 }} variants={staggerContainer}>
+                <motion.h2 variants={fadeUp}>Set Up Your Workspace</motion.h2>
+                <motion.p className="subtitle" variants={fadeUp}>Create a new firm or join an existing one</motion.p>
+                <motion.div className="setup-options" variants={staggerContainer}>
+                  <motion.button variants={listItem} whileHover={{ scale: 1.02, y: -2 }} whileTap={{ scale: 0.98 }} className="setup-option" onClick={() => setMode("create")}>
+                    <h3>{Icons.building} Create a New Firm</h3>
+                    <p>Start a new workspace and invite your team</p>
+                  </motion.button>
+                  <motion.button variants={listItem} whileHover={{ scale: 1.02, y: -2 }} whileTap={{ scale: 0.98 }} className="setup-option" onClick={() => setMode("join")}>
+                    <h3>{Icons.team} Join an Existing Firm</h3>
+                    <p>Enter an invite code from your colleague</p>
+                  </motion.button>
+                </motion.div>
+                <button className="nav-item" style={{ justifyContent: "center", marginTop: 8 }} onClick={() => signOut(auth)}>{Icons.logout}<span>Sign Out</span></button>
+              </motion.div>
+            )}
+            {mode === "create" && (
+              <motion.div key="create" initial="hidden" animate="visible" exit={{ opacity: 0, y: -8 }} variants={staggerContainer}>
+                <motion.h2 variants={fadeUp}>Create Your Firm</motion.h2>
+                <motion.p className="subtitle" variants={fadeUp}>This will be your team's workspace name</motion.p>
+                {error && <div className="auth-error">{error}</div>}
+                <motion.div className="form-group" variants={fadeUp}><label>Firm Name</label><input value={firmName} onChange={(e) => setFirmName(e.target.value)} placeholder="e.g. Santos & Associates" onKeyDown={(e) => e.key === "Enter" && createFirm()} /></motion.div>
+                <motion.button variants={fadeUp} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} className="btn btn-primary btn-full" onClick={createFirm} disabled={loading}>{loading ? "Creating..." : "Create Firm"}</motion.button>
+                <div className="auth-switch"><button onClick={() => { setMode(null); setError(""); }}>← Back</button></div>
+              </motion.div>
+            )}
+            {mode === "join" && (
+              <motion.div key="join" initial="hidden" animate="visible" exit={{ opacity: 0, y: -8 }} variants={staggerContainer}>
+                <motion.h2 variants={fadeUp}>Join a Firm</motion.h2>
+                <motion.p className="subtitle" variants={fadeUp}>Enter the invite code shared by your admin</motion.p>
+                {error && <div className="auth-error">{error}</div>}
+                <motion.div className="form-group" variants={fadeUp}><label>Invite Code</label><input value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} placeholder="e.g. AB3F7K" maxLength={6} style={{ fontSize: 20, letterSpacing: 4, textAlign: "center", fontFamily: "'Courier New', monospace" }} onKeyDown={(e) => e.key === "Enter" && joinFirm()} /></motion.div>
+                <motion.button variants={fadeUp} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} className="btn btn-primary btn-full" onClick={joinFirm} disabled={loading}>{loading ? "Joining..." : "Join Firm"}</motion.button>
+                <div className="auth-switch"><button onClick={() => { setMode(null); setError(""); }}>← Back</button></div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </motion.div>
+    </div>
   );
 }
 
@@ -325,20 +406,36 @@ function LanguageSwitcher({ lang, setLang }) {
   }, []);
   return (
     <div className="lang-switcher" ref={ref}>
-      <button className="lang-btn" onClick={() => setOpen(!open)}>
+      <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="lang-btn" onClick={() => setOpen(!open)}>
         <span className="flag">{langFlags[lang]}</span>
         <span>{langNames[lang]}</span>
-      </button>
-      {open && (
-        <div className="lang-dropdown">
-          {Object.keys(langNames).map((l) => (
-            <button key={l} className={`lang-option ${lang === l ? "active" : ""}`} onClick={() => { setLang(l); setOpen(false); localStorage.setItem("lexcrm-lang", l); }}>
-              <span className="flag">{langFlags[l]}</span>
-              <span>{langNames[l]}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      </motion.button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="lang-dropdown"
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {Object.keys(langNames).map((l, i) => (
+              <motion.button
+                key={l}
+                className={`lang-option ${lang === l ? "active" : ""}`}
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.04, duration: 0.18 }}
+                whileHover={{ x: 3 }}
+                onClick={() => { setLang(l); setOpen(false); localStorage.setItem("lexcrm-lang", l); }}
+              >
+                <span className="flag">{langFlags[l]}</span>
+                <span>{langNames[l]}</span>
+              </motion.button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -346,11 +443,35 @@ function LanguageSwitcher({ lang, setLang }) {
 // ─── Modal ───
 function Modal({ title, onClose, children, onSave }) {
   return (
-    <div className="modal-overlay" onClick={onClose}><div className="modal" onClick={(e) => e.stopPropagation()}>
-      <div className="modal-header"><h3>{title}</h3><button className="btn-icon" onClick={onClose}>{Icons.x}</button></div>
-      <div className="modal-body">{children}</div>
-      <div className="modal-footer"><button className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={onSave}>Save</button></div>
-    </div></div>
+    <AnimatePresence>
+      <motion.div
+        className="modal-overlay"
+        variants={overlayVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        onClick={onClose}
+      >
+        <motion.div
+          className="modal"
+          variants={scaleIn}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="modal-header">
+            <h3>{title}</h3>
+            <motion.button whileHover={{ scale: 1.1, rotate: 90 }} whileTap={{ scale: 0.9 }} transition={{ duration: 0.18 }} className="btn-icon" onClick={onClose}>{Icons.x}</motion.button>
+          </div>
+          <div className="modal-body">{children}</div>
+          <div className="modal-footer">
+            <button className="btn" onClick={onClose}>Cancel</button>
+            <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} className="btn btn-primary" onClick={onSave}>Save</motion.button>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 }
 
@@ -366,21 +487,62 @@ function Dashboard({ clients, cases, tasks, billing, events, setPage }) {
   const fmt = (n) => "$" + n.toLocaleString("en-US");
   return (
     <div>
-      <div className="stats-grid">
-        <div className="stat-card"><div className="label">Active Cases</div><div className="value">{activeCases.length}</div><div className="sub">{cases.filter((c) => c.status === "Closed").length} closed</div></div>
-        <div className="stat-card"><div className="label">Open Tasks</div><div className="value">{openTasks.length}</div><div className="sub" style={{ color: urgentTasks.length > 0 ? "var(--red)" : undefined }}>{urgentTasks.length} urgent</div></div>
-        <div className="stat-card"><div className="label">Total Billed</div><div className="value">{fmt(totalBilled)}</div><div className="sub">{fmt(unpaid)} outstanding</div></div>
-        <div className="stat-card"><div className="label">Clients</div><div className="value">{clients.length}</div><div className="sub">{events.length} events</div></div>
-      </div>
-      <div className="dash-grid">
-        <div className="card"><div className="card-header"><h3>Upcoming Events</h3><button className="btn btn-sm" onClick={() => setPage("calendar")}>{Icons.chevron}</button></div><div className="card-body">
-          {upcomingEvents.length === 0 && <div className="empty-state">No upcoming events</div>}
-          {upcomingEvents.map((ev) => { const d = new Date(ev.date + "T00:00:00"); return (<div className="upcoming-item" key={ev.id}><div className="upcoming-date"><div className="day">{d.getDate()}</div><div className="month">{d.toLocaleString("en-US", { month: "short" })}</div></div><div className="upcoming-info"><h4>{ev.title}</h4><p>{ev.time} · {ev.type}{ev.location ? ` · ${ev.location}` : ""}</p></div></div>); })}
-        </div></div>
-        <div className="card"><div className="card-header"><h3>Priority Tasks</h3><button className="btn btn-sm" onClick={() => setPage("tasks")}>{Icons.chevron}</button></div><div className="card-body">
-          {sortedTasks.map((t) => { const cs = cases.find((c) => c.id === t.caseId); return (<div className="task-item" key={t.id}><span className={`priority-dot ${t.priority}`} /><div className="task-info"><h4>{t.title}</h4><p>{cs?.caseNumber} · Due {t.dueDate}</p></div><span className={`badge ${t.status === "In Progress" ? "badge-blue" : "badge-amber"}`}>{t.status}</span></div>); })}
-        </div></div>
-      </div>
+      <motion.div className="stats-grid" variants={staggerContainer} initial="hidden" animate="visible">
+        {[
+          { label: "Active Cases", value: activeCases.length, sub: `${cases.filter((c) => c.status === "Closed").length} closed` },
+          { label: "Open Tasks", value: openTasks.length, sub: `${urgentTasks.length} urgent`, subStyle: urgentTasks.length > 0 ? { color: "var(--red)" } : undefined },
+          { label: "Total Billed", value: fmt(totalBilled), sub: `${fmt(unpaid)} outstanding` },
+          { label: "Clients", value: clients.length, sub: `${events.length} events` },
+        ].map((stat, i) => (
+          <motion.div
+            key={i}
+            className="stat-card"
+            variants={listItem}
+            whileHover={{ y: -4, boxShadow: "0 8px 24px rgba(0,0,0,0.18)" }}
+            transition={{ duration: 0.2 }}
+          >
+            <div className="label">{stat.label}</div>
+            <div className="value">{stat.value}</div>
+            <div className="sub" style={stat.subStyle}>{stat.sub}</div>
+          </motion.div>
+        ))}
+      </motion.div>
+      <motion.div className="dash-grid" variants={staggerContainer} initial="hidden" animate="visible">
+        <motion.div className="card" variants={fadeUp}>
+          <div className="card-header"><h3>Upcoming Events</h3><button className="btn btn-sm" onClick={() => setPage("calendar")}>{Icons.chevron}</button></div>
+          <div className="card-body">
+            {upcomingEvents.length === 0 && <div className="empty-state">No upcoming events</div>}
+            <motion.div variants={staggerContainer} initial="hidden" animate="visible">
+              {upcomingEvents.map((ev) => {
+                const d = new Date(ev.date + "T00:00:00");
+                return (
+                  <motion.div className="upcoming-item" key={ev.id} variants={listItem} whileHover={{ x: 4 }} transition={{ duration: 0.18 }}>
+                    <div className="upcoming-date"><div className="day">{d.getDate()}</div><div className="month">{d.toLocaleString("en-US", { month: "short" })}</div></div>
+                    <div className="upcoming-info"><h4>{ev.title}</h4><p>{ev.time} · {ev.type}{ev.location ? ` · ${ev.location}` : ""}</p></div>
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          </div>
+        </motion.div>
+        <motion.div className="card" variants={fadeUp}>
+          <div className="card-header"><h3>Priority Tasks</h3><button className="btn btn-sm" onClick={() => setPage("tasks")}>{Icons.chevron}</button></div>
+          <div className="card-body">
+            <motion.div variants={staggerContainer} initial="hidden" animate="visible">
+              {sortedTasks.map((t) => {
+                const cs = cases.find((c) => c.id === t.caseId);
+                return (
+                  <motion.div className="task-item" key={t.id} variants={listItem} whileHover={{ x: 4 }} transition={{ duration: 0.18 }}>
+                    <span className={`priority-dot ${t.priority}`} />
+                    <div className="task-info"><h4>{t.title}</h4><p>{cs?.caseNumber} · Due {t.dueDate}</p></div>
+                    <span className={`badge ${t.status === "In Progress" ? "badge-blue" : "badge-amber"}`}>{t.status}</span>
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          </div>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
@@ -403,20 +565,51 @@ function ClientsPage({ clients, addClient, updateClient, removeClient, toast }) 
     try { await removeClient(confirmDelete); toast.show("Client deleted"); } catch (e) { toast.show("Error deleting client", "error"); }
     setConfirmDelete(null);
   };
-  return (<div>
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}><button className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>Add Client</span></button></div>
-    <div className="card"><div className="table-wrap"><table><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Phone</th><th>Since</th><th></th></tr></thead><tbody>
-      {clients.map((c) => (<tr key={c.id}><td style={{ fontWeight: 600 }}>{c.name}</td><td>{c.company}</td><td style={{ color: "var(--text-secondary)" }}>{c.email}</td><td style={{ color: "var(--text-secondary)" }}>{c.phone}</td><td style={{ color: "var(--text-muted)", fontSize: 12 }}>{c.createdAt}</td><td><div className="actions-cell"><button className="btn-icon" onClick={() => openEdit(c)}>{Icons.edit}</button><button className="btn-icon btn-danger" onClick={() => setConfirmDelete(c.id)}>{Icons.trash}</button></div></td></tr>))}
-      {clients.length === 0 && <tr><td colSpan={6} className="empty-state">No clients yet — add your first one</td></tr>}
-    </tbody></table></div></div>
-    {confirmDelete && <ConfirmDialog title="Delete Client" message="Are you sure you want to delete this client? This action cannot be undone." onConfirm={handleDelete} onCancel={() => setConfirmDelete(null)} />}
-    {modal && <Modal title={modal === "new" ? "New Client" : "Edit Client"} onClose={() => setModal(null)} onSave={save}>
-      <div className="form-group"><label>Name</label><input value={form.name || ""} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-      <div className="form-row"><div className="form-group"><label>Email</label><input value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div><div className="form-group"><label>Phone</label><input value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div></div>
-      <div className="form-group"><label>Company</label><input value={form.company || ""} onChange={(e) => setForm({ ...form, company: e.target.value })} /></div>
-      <div className="form-group"><label>Notes</label><textarea value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
-    </Modal>}
-  </div>);
+  return (
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
+      <motion.div variants={fadeUp} style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
+        <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>Add Client</span></motion.button>
+      </motion.div>
+      <motion.div className="card" variants={fadeUp}>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Phone</th><th>Since</th><th></th></tr></thead>
+            <tbody>
+              {clients.map((c, i) => (
+                <motion.tr
+                  key={c.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.04, duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  whileHover={{ backgroundColor: "rgba(255,255,255,0.03)" }}
+                >
+                  <td style={{ fontWeight: 600 }}>{c.name}</td>
+                  <td>{c.company}</td>
+                  <td style={{ color: "var(--text-secondary)" }}>{c.email}</td>
+                  <td style={{ color: "var(--text-secondary)" }}>{c.phone}</td>
+                  <td style={{ color: "var(--text-muted)", fontSize: 12 }}>{c.createdAt}</td>
+                  <td>
+                    <div className="actions-cell">
+                      <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon" onClick={() => openEdit(c)}>{Icons.edit}</motion.button>
+                      <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon btn-danger" onClick={() => setConfirmDelete(c.id)}>{Icons.trash}</motion.button>
+                    </div>
+                  </td>
+                </motion.tr>
+              ))}
+              {clients.length === 0 && <tr><td colSpan={6} className="empty-state">No clients yet — add your first one</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </motion.div>
+      {confirmDelete && <ConfirmDialog title="Delete Client" message="Are you sure you want to delete this client? This action cannot be undone." onConfirm={handleDelete} onCancel={() => setConfirmDelete(null)} />}
+      {modal && <Modal title={modal === "new" ? "New Client" : "Edit Client"} onClose={() => setModal(null)} onSave={save}>
+        <div className="form-group"><label>Name</label><input value={form.name || ""} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+        <div className="form-row"><div className="form-group"><label>Email</label><input value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div><div className="form-group"><label>Phone</label><input value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div></div>
+        <div className="form-group"><label>Company</label><input value={form.company || ""} onChange={(e) => setForm({ ...form, company: e.target.value })} /></div>
+        <div className="form-group"><label>Notes</label><textarea value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
+      </Modal>}
+    </motion.div>
+  );
 }
 
 // ─── Cases ───
@@ -445,21 +638,59 @@ function CasesPage({ cases, clients, addCase, updateCase, removeCase, toast, fir
     return <CaseDetailPage caseData={selectedCase} client={client} firmId={firmId} user={user} toast={toast} onBack={() => setSelectedCase(null)} />;
   }
 
-  return (<div>
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}><button className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>New Case</span></button></div>
-    <div className="card"><div className="table-wrap"><table><thead><tr><th>Case</th><th>Client</th><th>Type</th><th>Status</th><th>Priority</th><th>Due</th><th></th></tr></thead><tbody>
-      {cases.map((c) => { const cl = clients.find((x) => x.id === c.clientId); return (<tr key={c.id}><td><div style={{ fontWeight: 600, cursor: "pointer", color: "var(--accent)" }} onClick={() => setSelectedCase(c)}>{c.title}</div><div style={{ fontSize: 11, color: "var(--text-muted)" }}>{c.caseNumber}</div></td><td>{cl?.name || "—"}</td><td>{c.type}</td><td>{statusBadge(c.status)}</td><td><span className={`priority-dot ${c.priority}`} />{c.priority}</td><td style={{ color: "var(--text-secondary)", fontSize: 13 }}>{c.dueDate || "—"}</td><td><div className="actions-cell"><button className="btn-icon" onClick={() => openEdit(c)}>{Icons.edit}</button><button className="btn-icon btn-danger" onClick={() => setConfirmDelete(c.id)}>{Icons.trash}</button></div></td></tr>); })}
-      {cases.length === 0 && <tr><td colSpan={7} className="empty-state">No cases yet — create your first one</td></tr>}
-    </tbody></table></div></div>
-    {confirmDelete && <ConfirmDialog title="Delete Case" message="Are you sure? This will permanently delete this case." onConfirm={handleDelete} onCancel={() => setConfirmDelete(null)} />}
-    {modal && <Modal title={modal === "new" ? "New Case" : "Edit Case"} onClose={() => setModal(null)} onSave={save}>
-      <div className="form-group"><label>Title</label><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-      <div className="form-row"><div className="form-group"><label>Case Number</label><input value={form.caseNumber} onChange={(e) => setForm({ ...form, caseNumber: e.target.value })} /></div><div className="form-group"><label>Client</label><select value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div></div>
-      <div className="form-row"><div className="form-group"><label>Type</label><select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{["Civil Litigation","Corporate","Immigration","Estate","Criminal","Family","Real Estate","IP","Tax","Other"].map((t) => <option key={t}>{t}</option>)}</select></div><div className="form-group"><label>Priority</label><select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["High","Medium","Low"].map((p) => <option key={p}>{p}</option>)}</select></div></div>
-      <div className="form-row"><div className="form-group"><label>Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Active","Pending","Closed"].map((s) => <option key={s}>{s}</option>)}</select></div><div className="form-group"><label>Due Date</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div></div>
-      <div className="form-group"><label>Description</label><textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-    </Modal>}
-  </div>);
+  return (
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
+      <motion.div variants={fadeUp} style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
+        <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>New Case</span></motion.button>
+      </motion.div>
+      <motion.div className="card" variants={fadeUp}>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Case</th><th>Client</th><th>Type</th><th>Status</th><th>Priority</th><th>Due</th><th></th></tr></thead>
+            <tbody>
+              {cases.map((c, i) => {
+                const cl = clients.find((x) => x.id === c.clientId);
+                return (
+                  <motion.tr
+                    key={c.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.04, duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    whileHover={{ backgroundColor: "rgba(255,255,255,0.03)" }}
+                  >
+                    <td>
+                      <div style={{ fontWeight: 600, cursor: "pointer", color: "var(--accent)" }} onClick={() => setSelectedCase(c)}>{c.title}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{c.caseNumber}</div>
+                    </td>
+                    <td>{cl?.name || "—"}</td>
+                    <td>{c.type}</td>
+                    <td>{statusBadge(c.status)}</td>
+                    <td><span className={`priority-dot ${c.priority}`} />{c.priority}</td>
+                    <td style={{ color: "var(--text-secondary)", fontSize: 13 }}>{c.dueDate || "—"}</td>
+                    <td>
+                      <div className="actions-cell">
+                        <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon" onClick={() => openEdit(c)}>{Icons.edit}</motion.button>
+                        <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon btn-danger" onClick={() => setConfirmDelete(c.id)}>{Icons.trash}</motion.button>
+                      </div>
+                    </td>
+                  </motion.tr>
+                );
+              })}
+              {cases.length === 0 && <tr><td colSpan={7} className="empty-state">No cases yet — create your first one</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </motion.div>
+      {confirmDelete && <ConfirmDialog title="Delete Case" message="Are you sure? This will permanently delete this case." onConfirm={handleDelete} onCancel={() => setConfirmDelete(null)} />}
+      {modal && <Modal title={modal === "new" ? "New Case" : "Edit Case"} onClose={() => setModal(null)} onSave={save}>
+        <div className="form-group"><label>Title</label><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+        <div className="form-row"><div className="form-group"><label>Case Number</label><input value={form.caseNumber} onChange={(e) => setForm({ ...form, caseNumber: e.target.value })} /></div><div className="form-group"><label>Client</label><select value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div></div>
+        <div className="form-row"><div className="form-group"><label>Type</label><select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{["Civil Litigation","Corporate","Immigration","Estate","Criminal","Family","Real Estate","IP","Tax","Other"].map((t) => <option key={t}>{t}</option>)}</select></div><div className="form-group"><label>Priority</label><select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["High","Medium","Low"].map((p) => <option key={p}>{p}</option>)}</select></div></div>
+        <div className="form-row"><div className="form-group"><label>Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Active","Pending","Closed"].map((s) => <option key={s}>{s}</option>)}</select></div><div className="form-group"><label>Due Date</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div></div>
+        <div className="form-group"><label>Description</label><textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+      </Modal>}
+    </motion.div>
+  );
 }
 
 // ─── Tasks ───
@@ -482,23 +713,60 @@ function TasksPage({ tasks, cases, addTask, updateTask, removeTask, toast }) {
     setConfirmDelete(null);
   };
   const filtered = tasks.filter((t) => filter === "All" || t.status === filter);
-  return (<div>
-    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
-      <div style={{ display: "flex", gap: 6 }}>{["All","Todo","In Progress","Done"].map((f) => <button key={f} className={`btn btn-sm ${filter === f ? "btn-primary" : ""}`} onClick={() => setFilter(f)}>{f}</button>)}</div>
-      <button className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>Add Task</span></button>
-    </div>
-    <div className="card"><div className="table-wrap"><table><thead><tr><th style={{ width: 36 }}></th><th>Task</th><th>Case</th><th>Priority</th><th>Status</th><th>Due</th><th></th></tr></thead><tbody>
-      {filtered.map((t) => { const cs = cases.find((c) => c.id === t.caseId); return (<tr key={t.id}><td><div className={`task-checkbox ${t.status === "Done" ? "done" : ""}`} onClick={() => toggleDone(t)} /></td><td><span style={t.status === "Done" ? { textDecoration: "line-through", color: "var(--text-muted)" } : { fontWeight: 500 }}>{t.title}</span></td><td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{cs?.caseNumber || "—"}</td><td><span className={`priority-dot ${t.priority}`} />{t.priority}</td><td><span className={`badge ${t.status === "Done" ? "badge-green" : t.status === "In Progress" ? "badge-blue" : "badge-amber"}`}>{t.status}</span></td><td style={{ color: "var(--text-secondary)", fontSize: 13 }}>{t.dueDate}</td><td><div className="actions-cell"><button className="btn-icon" onClick={() => openEdit(t)}>{Icons.edit}</button><button className="btn-icon btn-danger" onClick={() => setConfirmDelete(t.id)}>{Icons.trash}</button></div></td></tr>); })}
-      {filtered.length === 0 && <tr><td colSpan={7} className="empty-state">No tasks found</td></tr>}
-    </tbody></table></div></div>
-    {confirmDelete && <ConfirmDialog title="Delete Task" message="Are you sure you want to delete this task?" onConfirm={handleDelete} onCancel={() => setConfirmDelete(null)} />}
-    {modal && <Modal title={modal === "new" ? "New Task" : "Edit Task"} onClose={() => setModal(null)} onSave={save}>
-      <div className="form-group"><label>Title</label><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-      <div className="form-row"><div className="form-group"><label>Case</label><select value={form.caseId} onChange={(e) => setForm({ ...form, caseId: e.target.value })}>{cases.map((c) => <option key={c.id} value={c.id}>{c.caseNumber} — {c.title}</option>)}</select></div><div className="form-group"><label>Priority</label><select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["High","Medium","Low"].map((p) => <option key={p}>{p}</option>)}</select></div></div>
-      <div className="form-row"><div className="form-group"><label>Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Todo","In Progress","Done"].map((s) => <option key={s}>{s}</option>)}</select></div><div className="form-group"><label>Due Date</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div></div>
-      <div className="form-group"><label>Notes</label><textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
-    </Modal>}
-  </div>);
+  return (
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
+      <motion.div variants={fadeUp} style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
+        <div style={{ display: "flex", gap: 6 }}>
+          {["All","Todo","In Progress","Done"].map((f) => (
+            <motion.button key={f} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} className={`btn btn-sm ${filter === f ? "btn-primary" : ""}`} onClick={() => setFilter(f)}>{f}</motion.button>
+          ))}
+        </div>
+        <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>Add Task</span></motion.button>
+      </motion.div>
+      <motion.div className="card" variants={fadeUp}>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th style={{ width: 36 }}></th><th>Task</th><th>Case</th><th>Priority</th><th>Status</th><th>Due</th><th></th></tr></thead>
+            <tbody>
+              {filtered.map((t, i) => {
+                const cs = cases.find((c) => c.id === t.caseId);
+                return (
+                  <motion.tr
+                    key={t.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.04, duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    whileHover={{ backgroundColor: "rgba(255,255,255,0.03)" }}
+                  >
+                    <td><div className={`task-checkbox ${t.status === "Done" ? "done" : ""}`} onClick={() => toggleDone(t)} /></td>
+                    <td><span style={t.status === "Done" ? { textDecoration: "line-through", color: "var(--text-muted)" } : { fontWeight: 500 }}>{t.title}</span></td>
+                    <td style={{ fontSize: 12, color: "var(--text-secondary)" }}>{cs?.caseNumber || "—"}</td>
+                    <td><span className={`priority-dot ${t.priority}`} />{t.priority}</td>
+                    <td><span className={`badge ${t.status === "Done" ? "badge-green" : t.status === "In Progress" ? "badge-blue" : "badge-amber"}`}>{t.status}</span></td>
+                    <td style={{ color: "var(--text-secondary)", fontSize: 13 }}>{t.dueDate}</td>
+                    <td>
+                      <div className="actions-cell">
+                        <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon" onClick={() => openEdit(t)}>{Icons.edit}</motion.button>
+                        <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon btn-danger" onClick={() => setConfirmDelete(t.id)}>{Icons.trash}</motion.button>
+                      </div>
+                    </td>
+                  </motion.tr>
+                );
+              })}
+              {filtered.length === 0 && <tr><td colSpan={7} className="empty-state">No tasks found</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </motion.div>
+      {confirmDelete && <ConfirmDialog title="Delete Task" message="Are you sure you want to delete this task?" onConfirm={handleDelete} onCancel={() => setConfirmDelete(null)} />}
+      {modal && <Modal title={modal === "new" ? "New Task" : "Edit Task"} onClose={() => setModal(null)} onSave={save}>
+        <div className="form-group"><label>Title</label><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+        <div className="form-row"><div className="form-group"><label>Case</label><select value={form.caseId} onChange={(e) => setForm({ ...form, caseId: e.target.value })}>{cases.map((c) => <option key={c.id} value={c.id}>{c.caseNumber} — {c.title}</option>)}</select></div><div className="form-group"><label>Priority</label><select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>{["High","Medium","Low"].map((p) => <option key={p}>{p}</option>)}</select></div></div>
+        <div className="form-row"><div className="form-group"><label>Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Todo","In Progress","Done"].map((s) => <option key={s}>{s}</option>)}</select></div><div className="form-group"><label>Due Date</label><input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></div></div>
+        <div className="form-group"><label>Notes</label><textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
+      </Modal>}
+    </motion.div>
+  );
 }
 
 // ─── Billing ───
@@ -522,24 +790,67 @@ function BillingPage({ billing, cases, addBilling, updateBilling, removeBilling,
   };
   const fmt = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2 });
   const totalBy = (s) => billing.filter((b) => b.status === s).reduce((sum, b) => sum + (b.hours || 0) * (b.rate || 0), 0);
-  return (<div>
-    <div className="stats-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", marginBottom: 20 }}>
-      <div className="stat-card"><div className="label">Paid</div><div className="value" style={{ color: "var(--green)" }}>{fmt(totalBy("Paid"))}</div></div>
-      <div className="stat-card"><div className="label">Invoiced</div><div className="value" style={{ color: "var(--amber)" }}>{fmt(totalBy("Invoiced"))}</div></div>
-      <div className="stat-card"><div className="label">Draft</div><div className="value" style={{ color: "var(--text-secondary)" }}>{fmt(totalBy("Draft"))}</div></div>
-    </div>
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}><button className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>Add Entry</span></button></div>
-    <div className="card"><div className="table-wrap"><table><thead><tr><th>Date</th><th>Case</th><th>Description</th><th>Hours</th><th>Rate</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
-      {[...billing].sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((b) => { const cs = cases.find((c) => c.id === b.caseId); return (<tr key={b.id}><td style={{ fontSize: 13, color: "var(--text-secondary)" }}>{b.date}</td><td style={{ fontSize: 12 }}>{cs?.caseNumber || "—"}</td><td style={{ fontWeight: 500 }}>{b.description}</td><td>{b.hours}h</td><td>{fmt(b.rate)}/hr</td><td style={{ fontWeight: 600 }}>{fmt((b.hours || 0) * (b.rate || 0))}</td><td><span className={`badge ${b.status === "Paid" ? "badge-green" : b.status === "Invoiced" ? "badge-amber" : "badge-blue"}`}>{b.status}</span></td><td><div className="actions-cell"><button className="btn-icon" onClick={() => openEdit(b)}>{Icons.edit}</button><button className="btn-icon btn-danger" onClick={() => setConfirmDelete(b.id)}>{Icons.trash}</button></div></td></tr>); })}
-    </tbody></table></div></div>
-    {confirmDelete && <ConfirmDialog title="Delete Billing Entry" message="Are you sure you want to delete this billing entry?" onConfirm={handleDelete} onCancel={() => setConfirmDelete(null)} />}
-    {modal && <Modal title={modal === "new" ? "New Billing Entry" : "Edit Entry"} onClose={() => setModal(null)} onSave={save}>
-      <div className="form-group"><label>Description</label><input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-      <div className="form-row"><div className="form-group"><label>Case</label><select value={form.caseId} onChange={(e) => setForm({ ...form, caseId: e.target.value })}>{cases.map((c) => <option key={c.id} value={c.id}>{c.caseNumber} — {c.title}</option>)}</select></div><div className="form-group"><label>Date</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div></div>
-      <div className="form-row"><div className="form-group"><label>Hours</label><input type="number" step="0.5" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} /></div><div className="form-group"><label>Rate ($/hr)</label><input type="number" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></div></div>
-      <div className="form-group"><label>Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Draft","Invoiced","Paid"].map((s) => <option key={s}>{s}</option>)}</select></div>
-    </Modal>}
-  </div>);
+  return (
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
+      <motion.div className="stats-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", marginBottom: 20 }} variants={staggerContainer}>
+        {[
+          { label: "Paid", value: fmt(totalBy("Paid")), style: { color: "var(--green)" } },
+          { label: "Invoiced", value: fmt(totalBy("Invoiced")), style: { color: "var(--amber)" } },
+          { label: "Draft", value: fmt(totalBy("Draft")), style: { color: "var(--text-secondary)" } },
+        ].map((stat, i) => (
+          <motion.div key={i} className="stat-card" variants={listItem} whileHover={{ y: -4, boxShadow: "0 8px 24px rgba(0,0,0,0.18)" }} transition={{ duration: 0.2 }}>
+            <div className="label">{stat.label}</div>
+            <div className="value" style={stat.style}>{stat.value}</div>
+          </motion.div>
+        ))}
+      </motion.div>
+      <motion.div variants={fadeUp} style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
+        <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>Add Entry</span></motion.button>
+      </motion.div>
+      <motion.div className="card" variants={fadeUp}>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Case</th><th>Description</th><th>Hours</th><th>Rate</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {[...billing].sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((b, i) => {
+                const cs = cases.find((c) => c.id === b.caseId);
+                return (
+                  <motion.tr
+                    key={b.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.04, duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    whileHover={{ backgroundColor: "rgba(255,255,255,0.03)" }}
+                  >
+                    <td style={{ fontSize: 13, color: "var(--text-secondary)" }}>{b.date}</td>
+                    <td style={{ fontSize: 12 }}>{cs?.caseNumber || "—"}</td>
+                    <td style={{ fontWeight: 500 }}>{b.description}</td>
+                    <td>{b.hours}h</td>
+                    <td>{fmt(b.rate)}/hr</td>
+                    <td style={{ fontWeight: 600 }}>{fmt((b.hours || 0) * (b.rate || 0))}</td>
+                    <td><span className={`badge ${b.status === "Paid" ? "badge-green" : b.status === "Invoiced" ? "badge-amber" : "badge-blue"}`}>{b.status}</span></td>
+                    <td>
+                      <div className="actions-cell">
+                        <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon" onClick={() => openEdit(b)}>{Icons.edit}</motion.button>
+                        <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon btn-danger" onClick={() => setConfirmDelete(b.id)}>{Icons.trash}</motion.button>
+                      </div>
+                    </td>
+                  </motion.tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </motion.div>
+      {confirmDelete && <ConfirmDialog title="Delete Billing Entry" message="Are you sure you want to delete this billing entry?" onConfirm={handleDelete} onCancel={() => setConfirmDelete(null)} />}
+      {modal && <Modal title={modal === "new" ? "New Billing Entry" : "Edit Entry"} onClose={() => setModal(null)} onSave={save}>
+        <div className="form-group"><label>Description</label><input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+        <div className="form-row"><div className="form-group"><label>Case</label><select value={form.caseId} onChange={(e) => setForm({ ...form, caseId: e.target.value })}>{cases.map((c) => <option key={c.id} value={c.id}>{c.caseNumber} — {c.title}</option>)}</select></div><div className="form-group"><label>Date</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div></div>
+        <div className="form-row"><div className="form-group"><label>Hours</label><input type="number" step="0.5" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} /></div><div className="form-group"><label>Rate ($/hr)</label><input type="number" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></div></div>
+        <div className="form-group"><label>Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{["Draft","Invoiced","Paid"].map((s) => <option key={s}>{s}</option>)}</select></div>
+      </Modal>}
+    </motion.div>
+  );
 }
 
 // ─── Case Detail Page (Documents + Notes) ───
@@ -602,7 +913,6 @@ function CaseDetailPage({ caseData, client, firmId, user, toast, onBack }) {
           tag: docTag, storagePath, downloadURL,
           uploadedBy: user.email, uploadedAt: new Date().toISOString(),
         });
-        // Auto-log activity
         await addNote(`Uploaded document: ${file.name}`, "activity", false);
       }
       toast.show(`${files.length} file(s) uploaded`);
@@ -652,10 +962,10 @@ function CaseDetailPage({ caseData, client, firmId, user, toast, onBack }) {
   const statusColors = { Active: "badge-green", Pending: "badge-amber", Closed: "badge-blue", New: "badge-purple", "In Progress": "badge-blue", "Awaiting Client": "badge-amber", "In Court": "badge-red" };
 
   return (
-    <div>
-      <div className="case-detail-header">
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
+      <motion.div className="case-detail-header" variants={fadeUp}>
         <div className="case-detail-title">
-          <button className="back-btn" onClick={onBack}>{Icons.back} Back to Cases</button>
+          <motion.button whileHover={{ x: -3 }} whileTap={{ scale: 0.97 }} className="back-btn" onClick={onBack}>{Icons.back} Back to Cases</motion.button>
           <h2>{caseData.title}</h2>
           <div className="case-meta">
             <span>{caseData.caseNumber}</span>
@@ -665,88 +975,110 @@ function CaseDetailPage({ caseData, client, firmId, user, toast, onBack }) {
             {caseData.dueDate && <span>Due: {caseData.dueDate}</span>}
           </div>
         </div>
-      </div>
+      </motion.div>
 
-      <div className="tabs">
+      <motion.div className="tabs" variants={fadeUp}>
         <button className={`tab ${tab === "notes" ? "active" : ""}`} onClick={() => setTab("notes")}>{Icons.note} Notes & Activity ({notes.length})</button>
         <button className={`tab ${tab === "documents" ? "active" : ""}`} onClick={() => setTab("documents")}>{Icons.file} Documents ({docs.length})</button>
-      </div>
+      </motion.div>
 
-      {tab === "documents" && (
-        <div>
-          <div style={{ display: "flex", gap: 10, marginBottom: 16, alignItems: "center" }}>
-            <select value={docTag} onChange={(e) => setDocTag(e.target.value)} style={{ padding: "8px 12px", background: "var(--bg-elevated)", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)", color: "var(--text)", fontFamily: "var(--font)", fontSize: 13 }}>
-              {["General", "Contract", "Claim", "Evidence", "Invoice", "Correspondence", "Court Filing", "Other"].map((t) => <option key={t}>{t}</option>)}
-            </select>
-            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Tag for new uploads</span>
-          </div>
+      <AnimatePresence mode="wait">
+        {tab === "documents" && (
+          <motion.div key="documents" initial="hidden" animate="visible" exit={{ opacity: 0, y: 6 }} variants={staggerContainer}>
+            <motion.div variants={fadeUp} style={{ display: "flex", gap: 10, marginBottom: 16, alignItems: "center" }}>
+              <select value={docTag} onChange={(e) => setDocTag(e.target.value)} style={{ padding: "8px 12px", background: "var(--bg-elevated)", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)", color: "var(--text)", fontFamily: "var(--font)", fontSize: 13 }}>
+                {["General", "Contract", "Claim", "Evidence", "Invoice", "Correspondence", "Court Filing", "Other"].map((t) => <option key={t}>{t}</option>)}
+              </select>
+              <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Tag for new uploads</span>
+            </motion.div>
 
-          <div className={`drop-zone ${dragging ? "dragging" : ""}`} onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onClick={() => fileInputRef.current?.click()}>
-            {Icons.upload}
-            <p>{uploading ? "Uploading..." : "Drop files here or click to browse"}</p>
-            <div className="hint">PDF, Word, Images — Max 10MB per file</div>
-            <input ref={fileInputRef} type="file" multiple style={{ display: "none" }} onChange={(e) => { handleUpload(e.target.files); e.target.value = ""; }} />
-          </div>
+            <motion.div
+              variants={fadeUp}
+              className={`drop-zone ${dragging ? "dragging" : ""}`}
+              whileHover={{ scale: 1.01 }}
+              onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onClick={() => fileInputRef.current?.click()}
+            >
+              {Icons.upload}
+              <p>{uploading ? "Uploading..." : "Drop files here or click to browse"}</p>
+              <div className="hint">PDF, Word, Images — Max 10MB per file</div>
+              <input ref={fileInputRef} type="file" multiple style={{ display: "none" }} onChange={(e) => { handleUpload(e.target.files); e.target.value = ""; }} />
+            </motion.div>
 
-          <div className="card" style={{ marginTop: 16 }}>
-            <div className="card-header"><h3>Documents</h3></div>
-            <div className="card-body">
-              {docs.length === 0 && <div className="empty-state">No documents yet — upload your first file</div>}
-              {docs.map((d) => (
-                <div className="doc-item" key={d.id}>
-                  <div className={`doc-icon ${getFileType(d.name)}`}>{Icons.file}</div>
-                  <div className="doc-info">
-                    <h4>{d.name}</h4>
-                    <p>{formatFileSize(d.size)} · {d.uploadedBy} · {d.uploadedAt?.split("T")[0]}</p>
-                  </div>
-                  <span className={`badge ${d.tag === "Evidence" ? "badge-red" : d.tag === "Contract" ? "badge-blue" : d.tag === "Invoice" ? "badge-green" : "badge-purple"}`}>{d.tag}</span>
-                  <a href={d.downloadURL} target="_blank" rel="noopener noreferrer" className="btn-icon" title="Download">{Icons.download}</a>
-                  <button className="btn-icon btn-danger" onClick={() => setConfirmDeleteDoc(d.id)} title="Delete">{Icons.trash}</button>
-                </div>
-              ))}
-            </div>
-          </div>
-          {confirmDeleteDoc && <ConfirmDialog title="Delete Document" message="This will permanently delete this document." onConfirm={deleteDocument} onCancel={() => setConfirmDeleteDoc(null)} />}
-        </div>
-      )}
-
-      {tab === "notes" && (
-        <div>
-          <div className="note-input-area">
-            <textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Add a note about this case..." onKeyDown={(e) => { if (e.key === "Enter" && e.ctrlKey) handleSubmitNote(); }} />
-            <div className="note-input-actions">
-              <label className="privacy-toggle" onClick={() => setIsPrivate(!isPrivate)} style={{ cursor: "pointer" }}>
-                {isPrivate ? Icons.lock : Icons.eye}
-                <span>{isPrivate ? "Private (only you)" : "Visible to team"}</span>
-              </label>
-              <button className="btn btn-primary btn-sm" onClick={handleSubmitNote}>Add Note</button>
-            </div>
-          </div>
-
-          <div className="card">
-            <div className="card-header"><h3>Activity & Notes</h3></div>
-            <div className="card-body" style={{ padding: "0 20px" }}>
-              {notes.length === 0 && <div className="empty-state">No notes yet — add the first one</div>}
-              {notes.map((n) => (
-                <div className="note-item" key={n.id}>
-                  <div className="note-avatar">{n.author?.[0]?.toUpperCase()}</div>
-                  <div className="note-content">
-                    <div className="note-header">
-                      <span className="author">{n.author}</span>
-                      <span className="time">{n.createdAt ? new Date(n.createdAt).toLocaleString() : ""}</span>
-                      {n.isPrivate && <span className="private-badge">{Icons.lock} Private</span>}
+            <motion.div className="card" style={{ marginTop: 16 }} variants={fadeUp}>
+              <div className="card-header"><h3>Documents</h3></div>
+              <div className="card-body">
+                {docs.length === 0 && <div className="empty-state">No documents yet — upload your first file</div>}
+                {docs.map((d, i) => (
+                  <motion.div
+                    className="doc-item"
+                    key={d.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05, duration: 0.28 }}
+                    whileHover={{ x: 4 }}
+                  >
+                    <div className={`doc-icon ${getFileType(d.name)}`}>{Icons.file}</div>
+                    <div className="doc-info">
+                      <h4>{d.name}</h4>
+                      <p>{formatFileSize(d.size)} · {d.uploadedBy} · {d.uploadedAt?.split("T")[0]}</p>
                     </div>
-                    <span className={`note-type-badge ${n.type}`}>{n.type === "activity" ? "Activity" : "Note"}</span>
-                    <div className="note-text">{n.text}</div>
-                  </div>
-                  {n.type === "note" && <button className="btn-icon btn-danger" onClick={() => deleteNote(n.id)} style={{ alignSelf: "flex-start" }}>{Icons.trash}</button>}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+                    <span className={`badge ${d.tag === "Evidence" ? "badge-red" : d.tag === "Contract" ? "badge-blue" : d.tag === "Invoice" ? "badge-green" : "badge-purple"}`}>{d.tag}</span>
+                    <motion.a whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} href={d.downloadURL} target="_blank" rel="noopener noreferrer" className="btn-icon" title="Download">{Icons.download}</motion.a>
+                    <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon btn-danger" onClick={() => setConfirmDeleteDoc(d.id)} title="Delete">{Icons.trash}</motion.button>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+            {confirmDeleteDoc && <ConfirmDialog title="Delete Document" message="This will permanently delete this document." onConfirm={deleteDocument} onCancel={() => setConfirmDeleteDoc(null)} />}
+          </motion.div>
+        )}
+
+        {tab === "notes" && (
+          <motion.div key="notes" initial="hidden" animate="visible" exit={{ opacity: 0, y: 6 }} variants={staggerContainer}>
+            <motion.div className="note-input-area" variants={fadeUp}>
+              <textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Add a note about this case..." onKeyDown={(e) => { if (e.key === "Enter" && e.ctrlKey) handleSubmitNote(); }} />
+              <div className="note-input-actions">
+                <label className="privacy-toggle" onClick={() => setIsPrivate(!isPrivate)} style={{ cursor: "pointer" }}>
+                  {isPrivate ? Icons.lock : Icons.eye}
+                  <span>{isPrivate ? "Private (only you)" : "Visible to team"}</span>
+                </label>
+                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="btn btn-primary btn-sm" onClick={handleSubmitNote}>Add Note</motion.button>
+              </div>
+            </motion.div>
+
+            <motion.div className="card" variants={fadeUp}>
+              <div className="card-header"><h3>Activity & Notes</h3></div>
+              <div className="card-body" style={{ padding: "0 20px" }}>
+                {notes.length === 0 && <div className="empty-state">No notes yet — add the first one</div>}
+                {notes.map((n, i) => (
+                  <motion.div
+                    className="note-item"
+                    key={n.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05, duration: 0.28 }}
+                  >
+                    <div className="note-avatar">{n.author?.[0]?.toUpperCase()}</div>
+                    <div className="note-content">
+                      <div className="note-header">
+                        <span className="author">{n.author}</span>
+                        <span className="time">{n.createdAt ? new Date(n.createdAt).toLocaleString() : ""}</span>
+                        {n.isPrivate && <span className="private-badge">{Icons.lock} Private</span>}
+                      </div>
+                      <span className={`note-type-badge ${n.type}`}>{n.type === "activity" ? "Activity" : "Note"}</span>
+                      <div className="note-text">{n.text}</div>
+                    </div>
+                    {n.type === "note" && (
+                      <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon btn-danger" onClick={() => deleteNote(n.id)} style={{ alignSelf: "flex-start" }}>{Icons.trash}</motion.button>
+                    )}
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 }
 
@@ -759,23 +1091,52 @@ function CalendarPage({ events, cases, addEvent, updateEvent }) {
   const todayStr = new Date().toISOString().split("T")[0]; const getDateStr = (day) => `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const openNew = () => { setForm({ caseId: cases[0]?.id || "", title: "", date: new Date().toISOString().split("T")[0], time: "09:00", duration: 60, type: "Meeting", location: "" }); setModal("new"); };
   const save = async () => { if (!form.title) return; const e = { ...form, duration: parseInt(form.duration) || 0 }; if (modal === "new") await addEvent(e); else await updateEvent(e); setModal(null); };
-  return (<div>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-      <div className="cal-header" style={{ marginBottom: 0 }}><button className="btn btn-sm" onClick={() => setViewDate(new Date(year, month - 1, 1))}>‹</button><h3>{viewDate.toLocaleString("en-US", { month: "long", year: "numeric" })}</h3><button className="btn btn-sm" onClick={() => setViewDate(new Date(year, month + 1, 1))}>›</button></div>
-      <button className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>Add Event</span></button>
-    </div>
-    <div className="cal-grid">
-      {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d) => <div key={d} className="cal-day-header">{d}</div>)}
-      {cells.map((cell, i) => { const dateStr = cell.current ? getDateStr(cell.day) : ""; const dayEvents = events.filter((e) => e.date === dateStr); return (<div key={i} className={`cal-cell ${!cell.current ? "other-month" : ""} ${dateStr === todayStr ? "today" : ""}`}><div className="day-num">{cell.day}</div>{dayEvents.map((ev) => <div key={ev.id} className={`cal-event ${ev.type}`} onClick={() => { setForm({ ...ev }); setModal("edit"); }}>{ev.time} {ev.title}</div>)}</div>); })}
-    </div>
-    {modal && <Modal title={modal === "new" ? "New Event" : "Edit Event"} onClose={() => setModal(null)} onSave={save}>
-      <div className="form-group"><label>Title</label><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-      <div className="form-row"><div className="form-group"><label>Date</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div><div className="form-group"><label>Time</label><input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></div></div>
-      <div className="form-row"><div className="form-group"><label>Type</label><select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{["Meeting","Court","Deadline","Deposition","Other"].map((t) => <option key={t}>{t}</option>)}</select></div><div className="form-group"><label>Duration (min)</label><input type="number" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} /></div></div>
-      <div className="form-group"><label>Case</label><select value={form.caseId} onChange={(e) => setForm({ ...form, caseId: e.target.value })}><option value="">— None —</option>{cases.map((c) => <option key={c.id} value={c.id}>{c.caseNumber} — {c.title}</option>)}</select></div>
-      <div className="form-group"><label>Location</label><input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></div>
-    </Modal>}
-  </div>);
+  return (
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
+      <motion.div variants={fadeUp} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <div className="cal-header" style={{ marginBottom: 0 }}>
+          <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="btn btn-sm" onClick={() => setViewDate(new Date(year, month - 1, 1))}>‹</motion.button>
+          <h3>{viewDate.toLocaleString("en-US", { month: "long", year: "numeric" })}</h3>
+          <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="btn btn-sm" onClick={() => setViewDate(new Date(year, month + 1, 1))}>›</motion.button>
+        </div>
+        <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="btn btn-primary" onClick={openNew}>{Icons.plus}<span>Add Event</span></motion.button>
+      </motion.div>
+      <motion.div className="cal-grid" variants={fadeUp}>
+        {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d) => <div key={d} className="cal-day-header">{d}</div>)}
+        {cells.map((cell, i) => {
+          const dateStr = cell.current ? getDateStr(cell.day) : "";
+          const dayEvents = events.filter((e) => e.date === dateStr);
+          return (
+            <motion.div
+              key={i}
+              className={`cal-cell ${!cell.current ? "other-month" : ""} ${dateStr === todayStr ? "today" : ""}`}
+              whileHover={cell.current ? { scale: 1.03, zIndex: 1 } : {}}
+              transition={{ duration: 0.15 }}
+            >
+              <div className="day-num">{cell.day}</div>
+              {dayEvents.map((ev) => (
+                <motion.div
+                  key={ev.id}
+                  className={`cal-event ${ev.type}`}
+                  whileHover={{ scale: 1.04 }}
+                  onClick={() => { setForm({ ...ev }); setModal("edit"); }}
+                >
+                  {ev.time} {ev.title}
+                </motion.div>
+              ))}
+            </motion.div>
+          );
+        })}
+      </motion.div>
+      {modal && <Modal title={modal === "new" ? "New Event" : "Edit Event"} onClose={() => setModal(null)} onSave={save}>
+        <div className="form-group"><label>Title</label><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+        <div className="form-row"><div className="form-group"><label>Date</label><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div><div className="form-group"><label>Time</label><input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></div></div>
+        <div className="form-row"><div className="form-group"><label>Type</label><select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{["Meeting","Court","Deadline","Deposition","Other"].map((t) => <option key={t}>{t}</option>)}</select></div><div className="form-group"><label>Duration (min)</label><input type="number" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} /></div></div>
+        <div className="form-group"><label>Case</label><select value={form.caseId} onChange={(e) => setForm({ ...form, caseId: e.target.value })}><option value="">— None —</option>{cases.map((c) => <option key={c.id} value={c.id}>{c.caseNumber} — {c.title}</option>)}</select></div>
+        <div className="form-group"><label>Location</label><input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></div>
+      </Modal>}
+    </motion.div>
+  );
 }
 
 // ─── Team Page ───
@@ -796,26 +1157,40 @@ function TeamPage({ firm, userRole, user }) {
   };
 
   return (
-    <div>
-      <div className="stats-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", marginBottom: 20 }}>
-        <div className="stat-card"><div className="label">Firm Name</div><div className="value" style={{ fontSize: 20 }}>{firm.name}</div></div>
-        <div className="stat-card"><div className="label">Members</div><div className="value">{firm.members?.length || 1}</div></div>
-        <div className="stat-card"><div className="label">Your Role</div><div className="value" style={{ fontSize: 20, color: "var(--accent)" }}>{userRole}</div></div>
-      </div>
+    <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
+      <motion.div className="stats-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", marginBottom: 20 }} variants={staggerContainer}>
+        {[
+          { label: "Firm Name", value: firm.name, style: { fontSize: 20 } },
+          { label: "Members", value: firm.members?.length || 1 },
+          { label: "Your Role", value: userRole, style: { fontSize: 20, color: "var(--accent)" } },
+        ].map((stat, i) => (
+          <motion.div key={i} className="stat-card" variants={listItem} whileHover={{ y: -4, boxShadow: "0 8px 24px rgba(0,0,0,0.18)" }} transition={{ duration: 0.2 }}>
+            <div className="label">{stat.label}</div>
+            <div className="value" style={stat.style}>{stat.value}</div>
+          </motion.div>
+        ))}
+      </motion.div>
 
       {userRole === "Admin" && (
-        <div className="invite-code-box">
+        <motion.div className="invite-code-box" variants={fadeUp}>
           <div className="label">Invite Code — Share with your team</div>
           <div className="code">{firm.inviteCode}</div>
-          <button className="copy-btn" onClick={copyCode}>{Icons.copy}{copied ? "Copied!" : "Copy Code"}</button>
-        </div>
+          <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="copy-btn" onClick={copyCode}>{Icons.copy}{copied ? "Copied!" : "Copy Code"}</motion.button>
+        </motion.div>
       )}
 
-      <div className="card" style={{ marginTop: 20 }}>
+      <motion.div className="card" style={{ marginTop: 20 }} variants={fadeUp}>
         <div className="card-header"><h3>Team Members</h3></div>
         <div className="card-body">
-          {(firm.members || []).map((m) => (
-            <div className="member-card" key={m.uid}>
+          {(firm.members || []).map((m, i) => (
+            <motion.div
+              className="member-card"
+              key={m.uid}
+              initial={{ opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: i * 0.06, duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={{ x: 4 }}
+            >
               <div className="member-info">
                 <div className="member-avatar">{m.email?.[0]?.toUpperCase()}</div>
                 <div className="member-details">
@@ -826,14 +1201,14 @@ function TeamPage({ firm, userRole, user }) {
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span className={`badge ${m.role === "Admin" ? "badge-purple" : "badge-blue"}`}>{m.role}</span>
                 {userRole === "Admin" && m.uid !== firm.adminId && (
-                  <button className="btn-icon btn-danger" onClick={() => removeMember(m.uid)} title="Remove member">{Icons.userRemove}</button>
+                  <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }} className="btn-icon btn-danger" onClick={() => removeMember(m.uid)} title="Remove member">{Icons.userRemove}</motion.button>
                 )}
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -841,6 +1216,7 @@ function TeamPage({ firm, userRole, user }) {
 export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [showLanding, setShowLanding] = useState(true);
   const [profile, setProfile] = useState(null);
   const [firm, setFirm] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
@@ -890,7 +1266,16 @@ export default function App() {
   const handleSignOut = async () => { await signOut(auth); setProfile(null); setFirm(null); };
 
   if (authLoading || profileLoading) return <><div className="loading-page"><div className="spinner" /></div></>;
-  if (!user) return <><AuthPage /></>;
+  if (!user) {
+    if (showLanding) {
+      return (
+        <Suspense fallback={<div className="loading-page"><div className="spinner" /></div>}>
+          <LandingPage onSignIn={() => setShowLanding(false)} />
+        </Suspense>
+      );
+    }
+    return <><AuthPage /></>;
+  }
   if (!profile || !profile.firmId) return <><FirmSetupPage user={user} onComplete={(fId) => setProfile({ ...profile, firmId: fId })} /></>;
 
   const pages = [
@@ -907,26 +1292,61 @@ export default function App() {
     <>
       <div className="app">
         <aside className="sidebar">
-          <div className="sidebar-brand"><h1><span className="brand-icon">{Icons.scale}</span><span>LexCRM</span></h1><p>{T("legalPracticeManager")}</p>{firm && <div className="firm-name">{firm.name}</div>}</div>
+          <motion.div className="sidebar-brand" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+            <h1><span className="brand-icon">{Icons.scale}</span><span>LexCRM</span></h1>
+            <p>{T("legalPracticeManager")}</p>
+            {firm && <div className="firm-name">{firm.name}</div>}
+          </motion.div>
           <nav className="sidebar-nav">
-            {pages.map((p) => <button key={p.key} className={`nav-item ${page === p.key ? "active" : ""}`} onClick={() => setPage(p.key)}>{p.icon}<span>{T(p.key)}</span>{p.count !== undefined && <span className="nav-badge">{p.count}</span>}</button>)}
+            {pages.map((p, i) => (
+              <motion.button
+                key={p.key}
+                className={`nav-item ${page === p.key ? "active" : ""}`}
+                onClick={() => setPage(p.key)}
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.1 + i * 0.05, duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                whileHover={{ x: 3 }}
+                whileTap={{ scale: 0.97 }}
+              >
+                {p.icon}
+                <span>{T(p.key)}</span>
+                {p.count !== undefined && <span className="nav-badge">{p.count}</span>}
+              </motion.button>
+            ))}
           </nav>
-          <div className="sidebar-footer">
+          <motion.div className="sidebar-footer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.3 }}>
             <div className="user-role">{userRole}</div>
             <div className="user-email">{user.email}</div>
-            <button className="nav-item" onClick={handleSignOut}>{Icons.logout}<span>{T("signOut")}</span></button>
-          </div>
+            <motion.button whileHover={{ x: 3 }} whileTap={{ scale: 0.97 }} className="nav-item" onClick={handleSignOut}>{Icons.logout}<span>{T("signOut")}</span></motion.button>
+          </motion.div>
         </aside>
         <div className="main">
-          <div className="topbar"><h2>{T(page)}</h2><div style={{ display: "flex", alignItems: "center", gap: 12 }}><div className="search-box">{Icons.search}<input placeholder={T("search")} value={search} onChange={(e) => setSearch(e.target.value)} /></div><LanguageSwitcher lang={lang} setLang={setLang} /></div></div>
+          <div className="topbar">
+            <h2>{T(page)}</h2>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div className="search-box">{Icons.search}<input placeholder={T("search")} value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+              <LanguageSwitcher lang={lang} setLang={setLang} />
+            </div>
+          </div>
           <div className="content">
-            {page === "dashboard" && <Dashboard clients={clients} cases={cases} tasks={tasks} billing={billing} events={events} setPage={setPage} />}
-            {page === "clients" && <ClientsPage clients={clients} addClient={addClient} updateClient={updateClient} removeClient={removeClient} toast={toast} />}
-            {page === "cases" && <CasesPage cases={cases} clients={clients} addCase={addCase} updateCase={updateCase} removeCase={removeCase} toast={toast} firmId={firmId} user={user} />}
-            {page === "tasks" && <TasksPage tasks={tasks} cases={cases} addTask={addTask} updateTask={updateTask} removeTask={removeTask} toast={toast} />}
-            {page === "billing" && <BillingPage billing={billing} cases={cases} addBilling={addBilling} updateBilling={updateBilling} removeBilling={removeBilling} toast={toast} />}
-            {page === "calendar" && <CalendarPage events={events} cases={cases} addEvent={addEvent} updateEvent={updateEvent} />}
-            {page === "team" && firm && <TeamPage firm={firm} userRole={userRole} user={user} />}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={page}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {page === "dashboard" && <Dashboard clients={clients} cases={cases} tasks={tasks} billing={billing} events={events} setPage={setPage} />}
+                {page === "clients" && <ClientsPage clients={clients} addClient={addClient} updateClient={updateClient} removeClient={removeClient} toast={toast} />}
+                {page === "cases" && <CasesPage cases={cases} clients={clients} addCase={addCase} updateCase={updateCase} removeCase={removeCase} toast={toast} firmId={firmId} user={user} />}
+                {page === "tasks" && <TasksPage tasks={tasks} cases={cases} addTask={addTask} updateTask={updateTask} removeTask={removeTask} toast={toast} />}
+                {page === "billing" && <BillingPage billing={billing} cases={cases} addBilling={addBilling} updateBilling={updateBilling} removeBilling={removeBilling} toast={toast} />}
+                {page === "calendar" && <CalendarPage events={events} cases={cases} addEvent={addEvent} updateEvent={updateEvent} />}
+                {page === "team" && firm && <TeamPage firm={firm} userRole={userRole} user={user} />}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </div>
