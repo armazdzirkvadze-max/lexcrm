@@ -1,8 +1,10 @@
-import { db } from "@/lib/firebase";
+import { db, storage } from "@/lib/firebase";
+import { newId } from "@/lib/db";
 import type { Firm, FirmProfile } from "@/lib/types";
 import type { Identity } from "@/providers/auth-provider";
 import { useGetIdentity } from "@refinedev/core";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useState } from "react";
 
 export const EMPTY_PROFILE: FirmProfile = {
@@ -20,7 +22,12 @@ export const EMPTY_PROFILE: FirmProfile = {
   termDays: 14,
   vatRate: 18,
   footer: "",
+  logoUrl: "",
+  logoPath: "",
 };
+
+export const LOGO_TYPES = ["image/png", "image/jpeg", "image/svg+xml", "image/webp"];
+export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 
 /** Saved profile merged over the defaults. */
 export const fullProfile = (p?: Partial<FirmProfile>): FirmProfile => ({ ...EMPTY_PROFILE, ...(p ?? {}) });
@@ -46,11 +53,31 @@ export function useFirm() {
     );
   }, [me?.firmId]);
 
+  /** Writes only the given fields, so the form and the logo never overwrite each other. */
+  const saveProfile = (p: Partial<FirmProfile>) =>
+    updateDoc(
+      doc(db, "firms", firm!.id),
+      Object.fromEntries(Object.entries(p).map(([k, v]) => [`profile.${k}`, v ?? ""])),
+    );
+
   return {
     firm,
     loading,
     isAdmin: me?.role === "Admin",
     profile: fullProfile(firm?.profile),
-    saveProfile: (p: FirmProfile) => updateDoc(doc(db, "firms", firm!.id), { profile: p }),
+    saveProfile,
+    /**
+     * Uploads a new logo. Old logo files are kept in storage on purpose:
+     * invoices already issued still point at them.
+     */
+    uploadLogo: async (file: File) => {
+      const ext = (file.name.split(".").pop() || "png").toLowerCase();
+      const logoPath = `firms/${firm!.id}/branding/logo_${newId()}.${ext}`;
+      const r = ref(storage, logoPath);
+      await uploadBytes(r, file, { contentType: file.type });
+      const logoUrl = await getDownloadURL(r);
+      await saveProfile({ logoUrl, logoPath });
+    },
+    removeLogo: () => saveProfile({ logoUrl: "", logoPath: "" }),
   };
 }

@@ -156,6 +156,9 @@ export interface FirmProfile {
   vatRate: number;
   /** Printed at the bottom of every invoice. */
   footer: string;
+  /** Firm logo in Firebase Storage (shown on invoices). */
+  logoUrl: string;
+  logoPath: string;
 }
 
 export interface Firm {

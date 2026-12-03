@@ -28,5 +28,16 @@
   "footerHint": "Printed at the bottom of every invoice, e.g. payment instructions.",
   "preferences": "Your preferences",
   "language": "Language",
-  "theme": "Appearance"
+  "theme": "Appearance",
+  "logo": "Logo",
+  "noLogo": "No logo yet",
+  "logoHint": "Shown at the top of invoices. PNG, JPG, SVG or WEBP, up to 2 MB. A wide logo on a white or transparent background prints best.",
+  "uploadLogo": "Upload logo",
+  "replaceLogo": "Replace logo",
+  "removeLogo": "Remove logo",
+  "removeLogoMsg": "New invoices will have no logo. Invoices already issued keep theirs.",
+  "logoSaved": "Logo saved",
+  "logoFailed": "Could not save the logo. Please try again.",
+  "logoWrongType": "Please choose a PNG, JPG, SVG or WEBP image.",
+  "logoTooBig": "The file is larger than 2 MB."
 }

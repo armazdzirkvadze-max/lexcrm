@@ -140,6 +140,7 @@ export function InvoiceShowPage() {
       <article className="lx-invoice-paper">
         <header className="lx-inv-head">
           <div>
+            {issuer.logoUrl && <img className="lx-inv-logo" src={issuer.logoUrl} alt="" />}
             <div className="lx-inv-firm">{firmName}</div>
             {issuer.legalNameEn && <div className="lx-inv-firm-en">{issuer.legalNameEn}</div>}
             <div className="lx-inv-issuer">

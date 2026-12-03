@@ -822,6 +822,28 @@ body {
   font-size: 22px;
   font-weight: 600;
 }
+.lx-inv-logo {
+  display: block;
+  max-height: 64px;
+  max-width: 220px;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+.lx-logo-box {
+  width: 200px;
+  height: 100px;
+  border: 1px dashed var(--lx-border-strong);
+  border-radius: 12px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.lx-logo-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
 .lx-inv-firm-en {
   font-size: 14px;
   color: #6b5f6e;

@@ -28,5 +28,16 @@
   "footerHint": "Her faturanın altında basılır, örn. ödeme talimatı.",
   "preferences": "Tercihleriniz",
   "language": "Dil",
-  "theme": "Görünüm"
+  "theme": "Görünüm",
+  "logo": "Logo",
+  "noLogo": "Henüz logo yok",
+  "logoHint": "Faturaların üst kısmında görünür. PNG, JPG, SVG veya WEBP, en fazla 2 MB. Beyaz ya da şeffaf zeminli yatay bir logo en iyi sonucu verir.",
+  "uploadLogo": "Logo yükle",
+  "replaceLogo": "Logoyu değiştir",
+  "removeLogo": "Logoyu kaldır",
+  "removeLogoMsg": "Yeni faturalarda logo olmayacak. Önceden kesilen faturalar logolarını korur.",
+  "logoSaved": "Logo kaydedildi",
+  "logoFailed": "Logo kaydedilemedi. Lütfen tekrar deneyin.",
+  "logoWrongType": "Lütfen PNG, JPG, SVG veya WEBP bir görsel seçin.",
+  "logoTooBig": "Dosya 2 MB'tan büyük."
 }

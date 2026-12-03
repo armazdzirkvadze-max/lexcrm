@@ -2,11 +2,84 @@ import { useColorMode } from "@/components/color-mode";
 import { Card, PageHeader } from "@/components/ui";
 import { useST } from "@/components/use-t";
 import { languages, useChangeLocale, useLocale, type Locale } from "@/i18n";
-import { fullProfile, useFirm } from "@/lib/firm";
+import { LOGO_MAX_BYTES, LOGO_TYPES, fullProfile, useFirm } from "@/lib/firm";
 import type { FirmProfile } from "@/lib/types";
-import { Alert, App, Button, Col, Form, Input, InputNumber, Row, Segmented, Select, Spin } from "antd";
-import { Moon, Settings, Sun } from "lucide-react";
+import { Alert, App, Button, Col, Form, Input, InputNumber, Popconfirm, Row, Segmented, Select, Spin, Upload } from "antd";
+import { ImageUp, Moon, Settings, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+
+/** Logo: uploads straight away (no need to press Save). */
+function LogoCard() {
+  const s = useST("settings");
+  const { message } = App.useApp();
+  const { isAdmin, profile, uploadLogo, removeLogo } = useFirm();
+  const [busy, setBusy] = useState(false);
+
+  const pick = async (file: File) => {
+    if (!LOGO_TYPES.includes(file.type)) {
+      message.error(s("logoWrongType"));
+      return;
+    }
+    if (file.size > LOGO_MAX_BYTES) {
+      message.error(s("logoTooBig"));
+      return;
+    }
+    setBusy(true);
+    try {
+      await uploadLogo(file);
+      message.success(s("logoSaved"));
+    } catch (e) {
+      console.error(e);
+      message.error(s("logoFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card title={s("logo")}>
+      <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" }}>
+        <div className="lx-logo-box">
+          {profile.logoUrl ? (
+            <img src={profile.logoUrl} alt={s("logo")} />
+          ) : (
+            <span style={{ color: "var(--lx-text-3)", fontSize: 13 }}>{s("noLogo")}</span>
+          )}
+        </div>
+        <div style={{ flex: "1 1 260px" }}>
+          <p style={{ color: "var(--lx-text-2)", marginTop: 0 }}>{s("logoHint")}</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Upload
+              accept={LOGO_TYPES.join(",")}
+              showUploadList={false}
+              disabled={!isAdmin || busy}
+              beforeUpload={(file) => {
+                void pick(file);
+                return false;
+              }}
+            >
+              <Button icon={<ImageUp size={16} />} loading={busy} disabled={!isAdmin}>
+                {profile.logoUrl ? s("replaceLogo") : s("uploadLogo")}
+              </Button>
+            </Upload>
+            {profile.logoUrl && (
+              <Popconfirm
+                title={s("removeLogo")}
+                description={s("removeLogoMsg")}
+                disabled={!isAdmin}
+                onConfirm={() => removeLogo().catch(() => message.error(s("logoFailed")))}
+              >
+                <Button danger icon={<Trash2 size={16} />} disabled={!isAdmin}>
+                  {s("removeLogo")}
+                </Button>
+              </Popconfirm>
+            )}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 export function SettingsPage() {
   const s = useST("settings");
@@ -23,7 +96,6 @@ export function SettingsPage() {
   // Load saved values once the firm arrives (and again after a change elsewhere, if untouched).
   useEffect(() => {
     if (firm && !dirty) form.setFieldsValue(profile);
-     
   }, [firm]);
 
   const save = async () => {
@@ -38,7 +110,9 @@ export function SettingsPage() {
       clean.swift = clean.swift.replace(/\s+/g, "").toUpperCase();
       clean.termDays = clean.termDays ?? 14;
       clean.vatRate = clean.vatRate ?? 18;
-      await saveProfile(clean);
+      // The logo is saved by its own upload button, not by this form.
+      const { logoUrl: _u, logoPath: _p, ...fields } = clean;
+      await saveProfile(fields);
       form.setFieldsValue(clean);
       setDirty(false);
       message.success(s("saved"));
@@ -78,6 +152,7 @@ export function SettingsPage() {
         onValuesChange={() => setDirty(true)}
         style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 980 }}
       >
+        <LogoCard />
         <Card title={s("firmDetails")}>
           <p style={{ color: "var(--lx-text-2)", marginTop: 0 }}>{s("firmDetailsHint")}</p>
           <Row gutter={16}>
