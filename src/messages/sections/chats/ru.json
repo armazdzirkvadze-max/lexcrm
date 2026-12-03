@@ -1,0 +1,17 @@
+{
+  "chats": "Чаты",
+  "messages": "Сообщения",
+  "officeChat": "Чат офиса",
+  "new": "Новый",
+  "newChat": "Новый чат",
+  "chatName": "Название чата",
+  "chatNamePlaceholder": "напр. Судебная команда",
+  "create": "Создать",
+  "seeAll": "Все сообщения",
+  "noMessages": "Сообщений пока нет. Поздоровайтесь с командой.",
+  "writeMessage": "Напишите сообщение",
+  "send": "Отправить",
+  "back": "Назад",
+  "close": "Закрыть",
+  "chatCount": "{count, plural, one {# чат} few {# чата} other {# чатов}}"
+}

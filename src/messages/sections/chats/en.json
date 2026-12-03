@@ -1,0 +1,17 @@
+{
+  "chats": "Chats",
+  "messages": "Messages",
+  "officeChat": "Office chat",
+  "new": "New",
+  "newChat": "New chat",
+  "chatName": "Chat name",
+  "chatNamePlaceholder": "e.g. Litigation team",
+  "create": "Create",
+  "seeAll": "See all messages",
+  "noMessages": "No messages yet. Say hello to your team.",
+  "writeMessage": "Write a message",
+  "send": "Send",
+  "back": "Back",
+  "close": "Close",
+  "chatCount": "{count, plural, one {# chat} other {# chats}}"
+}

@@ -1,0 +1,9 @@
+{
+  "assistant": "AI assistant",
+  "hello": "How can I help?",
+  "intro": "Ask a legal question, draft a letter or find something in your files.",
+  "placeholder": "Ask, write or find anything",
+  "send": "Send",
+  "close": "Close",
+  "notConfigured": "The AI assistant is not connected yet. It needs a server endpoint (VITE_AI_ENDPOINT) that holds the AI key. Everything else in LexCRM works without it."
+}

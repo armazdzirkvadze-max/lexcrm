@@ -1,29 +1,25 @@
-import js from '@eslint/js'
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import { defineConfig, globalIgnores } from 'eslint/config'
+import js from "@eslint/js";
+import oxlint from "eslint-plugin-oxlint";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
+import { defineConfig, globalIgnores } from "eslint/config";
+import globals from "globals";
+import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(["dist", "public/maplibre"]),
   {
-    files: ['**/*.{js,jsx}'],
+    files: ["**/*.{ts,tsx}"],
     extends: [
       js.configs.recommended,
-      reactHooks.configs.flat.recommended,
+      tseslint.configs.recommended, // non-type-aware only; Oxlint owns type-aware
+      reactHooks.configs.flat.recommended, // keeps the newer v7 compiler-based rules
       reactRefresh.configs.vite,
     ],
-    languageOptions: {
-      ecmaVersion: 2020,
-      globals: globals.browser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        ecmaFeatures: { jsx: true },
-        sourceType: 'module',
-      },
-    },
-    rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
-    },
+    languageOptions: { ecmaVersion: "latest", globals: globals.browser },
   },
-])
+  // MUST be last: disables every rule already enabled in .oxlintrc.json
+  ...oxlint.buildFromOxlintConfigFile("./.oxlintrc.json", {
+    typeAware: true,
+  }),
+]);

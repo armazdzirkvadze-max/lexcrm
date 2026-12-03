@@ -1,0 +1,183 @@
+// Firestore document shapes. Stored values stay in English (as in the
+// original LexCRM) so existing data keeps working; labels are translated.
+
+export type CaseStatus = "Active" | "Pending" | "Closed";
+export type Priority = "High" | "Medium" | "Low";
+export type TaskStatus = "Todo" | "In Progress" | "Done";
+export type BillingStatus = "Draft" | "Invoiced" | "Paid";
+export type EventType = "Meeting" | "Court" | "Deadline" | "Deposition" | "Other";
+export type Role = "Admin" | "Member";
+
+export interface Client {
+  id: string;
+  firmId?: string;
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  notes: string;
+  createdAt: string;
+}
+
+export interface Case {
+  id: string;
+  firmId?: string;
+  clientId: string;
+  title: string;
+  caseNumber: string;
+  type: string;
+  status: CaseStatus;
+  priority: Priority;
+  description: string;
+  openDate: string;
+  dueDate: string;
+}
+
+export interface Task {
+  id: string;
+  firmId?: string;
+  caseId: string;
+  title: string;
+  status: TaskStatus;
+  priority: Priority;
+  dueDate: string;
+  notes: string;
+}
+
+export interface BillingEntry {
+  id: string;
+  firmId?: string;
+  caseId: string;
+  description: string;
+  hours: number;
+  rate: number;
+  date: string;
+  status: BillingStatus;
+}
+
+export interface CalEvent {
+  id: string;
+  firmId?: string;
+  caseId: string;
+  title: string;
+  date: string;
+  time: string;
+  duration: number;
+  type: EventType;
+  location: string;
+}
+
+export interface CaseDocument {
+  id: string;
+  firmId: string;
+  caseId: string;
+  name: string;
+  size: number;
+  type: string;
+  tag: string;
+  storagePath: string;
+  downloadURL: string;
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
+export interface CaseNote {
+  id: string;
+  firmId: string;
+  caseId: string;
+  text: string;
+  type: "note" | "activity";
+  isPrivate: boolean;
+  author: string;
+  createdAt: string;
+}
+
+export interface Member {
+  uid: string;
+  email: string;
+  role: Role;
+  joinedAt: string;
+}
+
+export interface Firm {
+  id: string;
+  name: string;
+  inviteCode: string;
+  adminId: string;
+  members: Member[];
+  createdAt: string;
+}
+
+export interface Profile {
+  uid: string;
+  email: string;
+  firmId: string;
+  role: Role;
+}
+
+/** Option lists: `value` is stored, `key` is the translation key. */
+export interface Option<T extends string = string> {
+  value: T;
+  key: string;
+}
+
+export const CASE_TYPES: Option[] = [
+  { value: "Civil Litigation", key: "civilLitigation" },
+  { value: "Corporate", key: "corporate" },
+  { value: "Immigration", key: "immigration" },
+  { value: "Estate", key: "estate" },
+  { value: "Criminal", key: "criminal" },
+  { value: "Family", key: "family" },
+  { value: "Real Estate", key: "realEstate" },
+  { value: "IP", key: "ip" },
+  { value: "Tax", key: "tax" },
+  { value: "Other", key: "other" },
+];
+
+export const CASE_STATUSES: Option<CaseStatus>[] = [
+  { value: "Active", key: "active" },
+  { value: "Pending", key: "pending" },
+  { value: "Closed", key: "closedStatus" },
+];
+
+export const PRIORITIES: Option<Priority>[] = [
+  { value: "High", key: "high" },
+  { value: "Medium", key: "medium" },
+  { value: "Low", key: "low" },
+];
+
+export const TASK_STATUSES: Option<TaskStatus>[] = [
+  { value: "Todo", key: "todo" },
+  { value: "In Progress", key: "inProgress" },
+  { value: "Done", key: "done" },
+];
+
+export const BILLING_STATUSES: Option<BillingStatus>[] = [
+  { value: "Draft", key: "draft" },
+  { value: "Invoiced", key: "invoiced" },
+  { value: "Paid", key: "paid" },
+];
+
+export const EVENT_TYPES: Option<EventType>[] = [
+  { value: "Meeting", key: "meeting" },
+  { value: "Court", key: "court" },
+  { value: "Deadline", key: "deadline" },
+  { value: "Deposition", key: "deposition" },
+  { value: "Other", key: "other" },
+];
+
+export const DOC_TAGS: Option[] = [
+  { value: "General", key: "general" },
+  { value: "Contract", key: "contract" },
+  { value: "Claim", key: "claim" },
+  { value: "Evidence", key: "evidence" },
+  { value: "Invoice", key: "invoice" },
+  { value: "Correspondence", key: "correspondence" },
+  { value: "Court Filing", key: "courtFiling" },
+  { value: "Other", key: "other" },
+];
+
+/** Translation key for a stored value, falling back to the value itself. */
+export function optionKey(options: Option[], value: string): string {
+  return options.find((o) => o.value === value)?.key ?? value;
+}

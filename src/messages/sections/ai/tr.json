@@ -1,0 +1,9 @@
+{
+  "assistant": "YZ asistanı",
+  "hello": "Nasıl yardımcı olabilirim?",
+  "intro": "Hukuki bir soru sorun, mektup taslağı hazırlayın veya dosyalarınızda bir şey bulun.",
+  "placeholder": "Sor, yaz veya bul",
+  "send": "Gönder",
+  "close": "Kapat",
+  "notConfigured": "YZ asistanı henüz bağlı değil. YZ anahtarını tutan bir sunucu adresine (VITE_AI_ENDPOINT) ihtiyaç duyar. LexCRM'in geri kalanı onsuz da çalışır."
+}

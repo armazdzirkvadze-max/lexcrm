@@ -1,0 +1,17 @@
+{
+  "chats": "Sohbetler",
+  "messages": "Mesajlar",
+  "officeChat": "Ofis sohbeti",
+  "new": "Yeni",
+  "newChat": "Yeni sohbet",
+  "chatName": "Sohbet adı",
+  "chatNamePlaceholder": "ör. Dava ekibi",
+  "create": "Oluştur",
+  "seeAll": "Tüm mesajlar",
+  "noMessages": "Henüz mesaj yok. Ekibinize merhaba deyin.",
+  "writeMessage": "Bir mesaj yazın",
+  "send": "Gönder",
+  "back": "Geri",
+  "close": "Kapat",
+  "chatCount": "{count} sohbet"
+}

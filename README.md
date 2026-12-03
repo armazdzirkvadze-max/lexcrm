@@ -1,16 +1,31 @@
-# React + Vite
+# LexCRM
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Legal practice manager for law firms: clients, cases (with notes and
+documents), tasks, billing, calendar and team, in English, Georgian, Russian
+and Turkish. Navy and gold theme with light and dark mode.
 
-Currently, two official plugins are available:
+Built on the free [TailAdmin React](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard)
+template (MIT, see `LICENSE-TAILADMIN.md`): React 19, Vite, TypeScript,
+Tailwind CSS v4, Base UI, ApexCharts, FullCalendar, Firebase (Auth, Firestore,
+Storage).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run
 
-## React Compiler
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + production build into dist/
+npm run lint
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Where things live
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `src/App.tsx`: routes
+- `src/lib/firebase.ts`: Firebase config; `src/lib/db.ts`: Firestore helpers
+- `src/lib/types.ts`: data shapes and option lists (stored values stay in English)
+- `src/contexts/auth-context.tsx`: signed-in user, profile and firm
+- `src/contexts/firm-data-context.tsx`: live clients, cases, tasks, billing, events
+- `src/pages/main/*`: dashboard, clients, cases (+ case detail), tasks, billing, calendar, team
+- `src/pages/others/auth/*`: sign in, sign up, reset password, firm setup
+- `src/messages/{en,ka,ru,tr}.json`: all UI text (`app.*` keys)
+- `src/index.css`: theme tokens (`brand-*` = gold, `gray-*` = navy-tinted neutrals)
