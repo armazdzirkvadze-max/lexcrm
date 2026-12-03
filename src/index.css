@@ -777,6 +777,45 @@ body {
   background: transparent;
 }
 
+/* ---------- Templates ---------- */
+.lx-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.lx-field-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--lx-border);
+  border-radius: 10px;
+  background: var(--lx-surface-2);
+  color: var(--lx-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.lx-field-chip:hover {
+  border-color: var(--lx-border-strong);
+}
+.lx-field-chip code {
+  font-size: 12px;
+  color: var(--lx-violet-fg);
+  white-space: nowrap;
+}
+.lx-field-chip span {
+  flex: 1;
+  min-width: 0;
+  color: var(--lx-text-2);
+}
+.lx-field-chip svg {
+  color: var(--lx-text-3);
+  flex: 0 0 auto;
+}
+
 /* ---------- Invoices ---------- */
 .lx-invoice-sum {
   display: grid;
