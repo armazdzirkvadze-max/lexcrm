@@ -1,0 +1,23 @@
+{
+  "documents": "Belgeler",
+  "count": "{count, plural, =0 {Henüz belge yok} other {# belge · {size}}}",
+  "upload": "Belge yükle",
+  "allTypes": "Tüm türler",
+  "allClients": "Tüm müvekkiller",
+  "allMatters": "Tüm dosyalar",
+  "noMatter": "Dosyasız (büro belgesi)",
+  "type": "Tür",
+  "size": "Boyut",
+  "empty": "Henüz belge yok. İlk dosyaları eklemek için \"Belge yükle\" düğmesine tıklayın.",
+  "dropHere": "Dosyaları buraya bırakın veya seçmek için tıklayın",
+  "dropHint": "PDF, Word, Excel, görseller. Dosya başına en fazla 10 MB. Birden fazla dosya seçebilirsiniz.",
+  "tooLarge": "{name} 10 MB'tan büyük.",
+  "uploaded": "{count} dosya yüklendi",
+  "uploadFailed": "Bazı dosyalar yüklenemedi. Lütfen tekrar deneyin.",
+  "deleteTitle": "Bu belge silinsin mi?",
+  "deleteMsg": "Dosya büroda herkes için silinir.",
+  "deleted": "Belge silindi",
+  "deleteFailed": "Belge silinemedi.",
+  "editTitle": "Belgeyi düzenle",
+  "saved": "Belge güncellendi"
+}
