@@ -13,9 +13,9 @@ import { useFirm } from "@/lib/firm";
 import type { BillingEntry, Case, Client, Invoice, InvoiceLine } from "@/lib/types";
 import { dateField, money } from "@/utilities";
 import { useList } from "@refinedev/core";
-import { Button, Col, DatePicker, Empty, Form, Input, InputNumber, Modal, Row, Select, Table } from "antd";
+import { Button, Col, DatePicker, Empty, Form, Input, InputNumber, Modal, Row, Select, Space, Table } from "antd";
 import dayjs from "dayjs";
-import { Plus, Trash2 } from "lucide-react";
+import { CalendarClock, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useInvoiceActions } from "./invoice-actions";
 
@@ -60,6 +60,7 @@ export function InvoiceCreateModal({
   const vatRate = Form.useWatch("vatRate", form) ?? DEFAULT_VAT;
   const extra = Form.useWatch("extra", form) ?? [];
 
+  const client = clients.result?.data.find((x) => x.id === clientId);
   const caseTitle = (id: string) => cases.result?.data.find((x) => x.id === id)?.title ?? "";
 
   // The client's billing lines that are not on an invoice yet.
@@ -231,9 +232,24 @@ export function InvoiceCreateModal({
                   </Col>
                 </Row>
               ))}
-              <Button icon={<Plus size={16} />} onClick={() => add({})} style={{ marginBottom: 16 }}>
-                {f("addLine")}
-              </Button>
+              <Space wrap style={{ marginBottom: 16 }}>
+                <Button icon={<Plus size={16} />} onClick={() => add({})}>
+                  {f("addLine")}
+                </Button>
+                {client?.feeType === "Retainer" && !!client.feeAmount && (
+                  <Button
+                    icon={<CalendarClock size={16} />}
+                    onClick={() =>
+                      add({
+                        description: f("retainerLine", { month: dayjs(issueDate).format("MM.YYYY") }),
+                        amount: client.feeAmount,
+                      })
+                    }
+                  >
+                    {f("addRetainer", { amount: money(client.feeAmount) })}
+                  </Button>
+                )}
+              </Space>
             </>
           )}
         </Form.List>

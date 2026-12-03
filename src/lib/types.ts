@@ -17,6 +17,27 @@ export interface Client {
   company: string;
   notes: string;
   createdAt: string;
+  /** Fee arrangement (Clients & fees page). */
+  feeType?: FeeType | "";
+  /** Hourly rate, fixed fee or monthly retainer, depending on feeType. */
+  feeAmount?: number;
+  feeNotes?: string;
+}
+
+export type FeeType = "Hourly" | "Fixed" | "Retainer";
+
+export type LedgerType = "Income" | "Expense";
+
+/** A manual line in Income & expenses. Paid invoices are added automatically, not stored here. */
+export interface LedgerEntry {
+  id: string;
+  firmId?: string;
+  date: string;
+  type: LedgerType;
+  category: string;
+  description: string;
+  amount: number;
+  clientId: string;
 }
 
 export interface Case {

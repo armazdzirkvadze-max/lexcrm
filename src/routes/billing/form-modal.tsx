@@ -1,8 +1,9 @@
 import { useOptions } from "@/components/tags";
 import { useT } from "@/components/use-t";
-import { BILLING_STATUSES, type BillingEntry, type Case } from "@/lib/types";
+import { BILLING_STATUSES, type BillingEntry, type Case, type Client } from "@/lib/types";
 import { dateField, money } from "@/utilities";
 import { useModalForm, useSelect } from "@refinedev/antd";
+import { useList } from "@refinedev/core";
 import { Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, Typography } from "antd";
 import dayjs from "dayjs";
 import { useImperativeHandle, type Ref } from "react";
@@ -12,8 +13,20 @@ export interface BillingModalHandle {
   edit: (id: string) => void;
 }
 
-function BillingFields() {
+/** The client's hourly rate for a case, if one is set on Clients & fees. */
+function useHourlyRate() {
+  const { result: cases } = useList<Case>({ resource: "cases", pagination: { mode: "off" } });
+  const { result: clients } = useList<Client>({ resource: "clients", pagination: { mode: "off" } });
+  return (caseId?: string) => {
+    const clientId = cases?.data.find((x) => x.id === caseId)?.clientId;
+    const cl = clients?.data.find((x) => x.id === clientId);
+    return cl?.feeType === "Hourly" && cl.feeAmount ? cl.feeAmount : undefined;
+  };
+}
+
+function BillingFields({ isNew }: { isNew?: boolean }) {
   const t = useT();
+  const hourlyRate = useHourlyRate();
   const statusOptions = useOptions(BILLING_STATUSES);
   const { selectProps: caseSelect } = useSelect<Case>({
     resource: "cases",
@@ -29,7 +42,16 @@ function BillingFields() {
   return (
     <>
       <Form.Item label={t("case_")} name="caseId" rules={[{ required: true, message: t("requiredField") }]}>
-        <Select {...caseSelect} placeholder={t("selectCase")} />
+        <Select
+          {...caseSelect}
+          placeholder={t("selectCase")}
+          onChange={(v, o) => {
+            caseSelect.onChange?.(v, o);
+            // New entry: use the client's agreed hourly rate.
+            const r = isNew ? hourlyRate(v as unknown as string) : undefined;
+            if (r) form.setFieldValue("rate", r);
+          }}
+        />
       </Form.Item>
       <Form.Item label={t("description")} name="description" rules={[{ required: true, message: t("requiredField") }]}>
         <Input />
@@ -79,12 +101,14 @@ export function BillingFormModal({ ref }: { ref: Ref<BillingModalHandle> }) {
     successNotification: () => ({ message: t("billingUpdated"), type: "success" }),
   });
 
+  const hourlyRate = useHourlyRate();
+
   useImperativeHandle(ref, () => ({
     create: (defaults) => {
       create.show();
       create.formProps.form?.setFieldsValue({
         hours: 1,
-        rate: 250,
+        rate: hourlyRate(defaults?.caseId) ?? 250,
         status: "Draft",
         date: dayjs().format("YYYY-MM-DD"),
         ...defaults,
@@ -97,7 +121,7 @@ export function BillingFormModal({ ref }: { ref: Ref<BillingModalHandle> }) {
     <>
       <Modal {...create.modalProps} title={t("newBillingEntry")} okText={t("save")} cancelText={t("cancel")} width={600}>
         <Form {...create.formProps} layout="vertical">
-          <BillingFields />
+          <BillingFields isNew />
         </Form>
       </Modal>
       <Modal {...edit.modalProps} title={t("editEntry")} okText={t("save")} cancelText={t("cancel")} width={600}>
