@@ -9,6 +9,7 @@ import {
   today,
   totals,
 } from "@/lib/invoices";
+import { useFirm } from "@/lib/firm";
 import type { BillingEntry, Case, Client, Invoice, InvoiceLine } from "@/lib/types";
 import { dateField, money } from "@/utilities";
 import { useList } from "@refinedev/core";
@@ -45,6 +46,7 @@ export function InvoiceCreateModal({
   const c = useST("common");
   const [form] = Form.useForm<FormValues>();
   const actions = useInvoiceActions();
+  const { profile, firm } = useFirm();
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -78,12 +80,14 @@ export function InvoiceCreateModal({
     form.setFieldsValue({
       clientId: presetClient,
       issueDate: today(),
-      dueDate: dayjs().add(DEFAULT_TERM_DAYS, "day").format("YYYY-MM-DD"),
-      vatRate: DEFAULT_VAT,
+      dueDate: dayjs().add(profile.termDays ?? DEFAULT_TERM_DAYS, "day").format("YYYY-MM-DD"),
+      vatRate: profile.vatRate ?? DEFAULT_VAT,
       notes: "",
       extra: [],
     });
-  }, [open, presetClient, form]);
+    // Re-run when the firm loads so its defaults apply.
+     
+  }, [open, presetClient, form, firm?.id]);
 
   const lines: InvoiceLine[] = [
     ...unbilled.filter((b) => selected.includes(b.id)).map(lineFromEntry),
@@ -119,6 +123,7 @@ export function InvoiceCreateModal({
       notes: v.notes ?? "",
       paidDate: "",
       createdAt: new Date().toISOString(),
+      issuer: profile,
     });
     setSaving(false);
     if (id) onCreated(id);

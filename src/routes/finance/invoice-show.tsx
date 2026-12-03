@@ -1,4 +1,5 @@
 import { useST } from "@/components/use-t";
+import { fullProfile, profileReady, useFirm } from "@/lib/firm";
 import { fmtDate, viewStatus } from "@/lib/invoices";
 import type { Client, Invoice } from "@/lib/types";
 import type { Identity } from "@/providers/auth-provider";
@@ -30,6 +31,11 @@ const L = {
   currency: ["ვალუტა", "Currency"],
   notes: ["შენიშვნა", "Notes"],
   paid: ["გადახდილია", "Paid"],
+  idCode: ["ს/კ", "ID code"],
+  bankDetails: ["საბანკო რეკვიზიტები", "Bank details"],
+  beneficiary: ["მიმღები", "Beneficiary"],
+  bank: ["ბანკი", "Bank"],
+  account: ["ანგარიში", "Account"],
 } as const;
 
 function Bi({ k, strong }: { k: keyof typeof L; strong?: boolean }) {
@@ -49,6 +55,7 @@ export function InvoiceShowPage() {
   const navigate = useNavigate();
   const actions = useInvoiceActions();
   const { data: me } = useGetIdentity<Identity>();
+  const { profile: liveProfile } = useFirm();
   const { result: inv, query } = useOne<Invoice>({ resource: "invoices", id });
   const { result: client } = useOne<Client>({
     resource: "clients",
@@ -69,6 +76,10 @@ export function InvoiceShowPage() {
   const status = viewStatus(inv);
   const lines = inv.lines ?? [];
   const hasHours = lines.some((l) => l.hours);
+  // Details saved with the invoice; invoices made before Settings was filled in use today's.
+  const issuer = fullProfile(inv.issuer?.legalName ? inv.issuer : liveProfile);
+  const firmName = issuer.legalName || me?.firmName || "";
+  const hasBank = !!(issuer.iban || issuer.bankName);
 
   return (
     <>
@@ -111,12 +122,38 @@ export function InvoiceShowPage() {
         </Space>
       </div>
 
-      <Alert className="lx-no-print" type="info" showIcon message={f("issuerMissing")} style={{ marginBottom: 20, maxWidth: 860 }} />
+      {!profileReady(issuer) && (
+        <Alert
+          className="lx-no-print"
+          type="warning"
+          showIcon
+          message={f("issuerMissing")}
+          action={
+            <Button size="small" onClick={() => navigate("/settings")}>
+              {f("openSettings")}
+            </Button>
+          }
+          style={{ marginBottom: 20, maxWidth: 860 }}
+        />
+      )}
 
       <article className="lx-invoice-paper">
         <header className="lx-inv-head">
           <div>
-            <div className="lx-inv-firm">{me?.firmName}</div>
+            <div className="lx-inv-firm">{firmName}</div>
+            {issuer.legalNameEn && <div className="lx-inv-firm-en">{issuer.legalNameEn}</div>}
+            <div className="lx-inv-issuer">
+              {issuer.idCode && (
+                <div>
+                  {L.idCode[0]} / {L.idCode[1]}: {issuer.idCode}
+                </div>
+              )}
+              {issuer.address && <div>{issuer.address}</div>}
+              {issuer.addressEn && <div>{issuer.addressEn}</div>}
+              {[issuer.phone, issuer.email, issuer.website].filter(Boolean).join(" · ") && (
+                <div>{[issuer.phone, issuer.email, issuer.website].filter(Boolean).join(" · ")}</div>
+              )}
+            </div>
           </div>
           <div style={{ textAlign: "right" }}>
             <div className="lx-inv-title">
@@ -196,6 +233,36 @@ export function InvoiceShowPage() {
             <div style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{inv.notes}</div>
           </section>
         )}
+
+        {hasBank && (
+          <section className="lx-inv-bank">
+            <Bi k="bankDetails" strong />
+            <dl>
+              <dt><Bi k="beneficiary" /></dt>
+              <dd>{[firmName, issuer.legalNameEn].filter(Boolean).join(" / ")}</dd>
+              {issuer.bankName && (
+                <>
+                  <dt><Bi k="bank" /></dt>
+                  <dd>{issuer.bankName}</dd>
+                </>
+              )}
+              {issuer.iban && (
+                <>
+                  <dt><Bi k="account" /></dt>
+                  <dd>IBAN {issuer.iban.replace(/(.{4})/g, "$1 ").trim()}</dd>
+                </>
+              )}
+              {issuer.swift && (
+                <>
+                  <dt>SWIFT</dt>
+                  <dd>{issuer.swift}</dd>
+                </>
+              )}
+            </dl>
+          </section>
+        )}
+
+        {issuer.footer && <footer className="lx-inv-footer">{issuer.footer}</footer>}
 
         {status === "Paid" && (
           <div className="lx-inv-paid">

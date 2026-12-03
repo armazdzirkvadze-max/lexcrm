@@ -44,5 +44,6 @@
   "saveFailed": "Kaydedilemedi. Lütfen tekrar deneyin.",
   "notFound": "Fatura bulunamadı",
   "backToInvoices": "Faturalara dön",
-  "issuerMissing": "Büronun kimlik kodu, adresi ve banka bilgileri henüz faturada yok. Ayarlar sayfası hazır olduğunda oradan alınacak."
+  "issuerMissing": "Büro bilgileri (unvan, kimlik kodu, banka hesabı) henüz doldurulmadı, bu yüzden bu faturada yok. Ayarlar sayfasından ekleyin.",
+  "openSettings": "Ayarları aç"
 }

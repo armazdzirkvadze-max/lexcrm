@@ -44,5 +44,6 @@
   "saveFailed": "Could not save. Please try again.",
   "notFound": "Invoice not found",
   "backToInvoices": "Back to invoices",
-  "issuerMissing": "The firm's ID code, address and bank details are not on the invoice yet. They will come from Settings once that page is built."
+  "issuerMissing": "Firm details (legal name, ID code, bank account) are not filled in yet, so they are missing from this invoice. Add them in Settings.",
+  "openSettings": "Open Settings"
 }

@@ -89,6 +89,8 @@ export interface Invoice {
   notes: string;
   paidDate: string;
   createdAt: string;
+  /** Firm details as they were when the invoice was created. */
+  issuer?: Partial<FirmProfile>;
 }
 
 export interface CalEvent {
@@ -135,6 +137,27 @@ export interface Member {
   joinedAt: string;
 }
 
+/** Details printed on invoices; edited in Settings by the firm admin. */
+export interface FirmProfile {
+  legalName: string;
+  legalNameEn: string;
+  idCode: string;
+  address: string;
+  addressEn: string;
+  phone: string;
+  email: string;
+  website: string;
+  bankName: string;
+  iban: string;
+  swift: string;
+  /** Default days between issue and due date. */
+  termDays: number;
+  /** Default VAT percent for new invoices (18 or 0). */
+  vatRate: number;
+  /** Printed at the bottom of every invoice. */
+  footer: string;
+}
+
 export interface Firm {
   id: string;
   name: string;
@@ -142,6 +165,7 @@ export interface Firm {
   adminId: string;
   members: Member[];
   createdAt: string;
+  profile?: Partial<FirmProfile>;
 }
 
 export interface Profile {
