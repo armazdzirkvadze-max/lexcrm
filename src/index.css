@@ -777,6 +777,180 @@ body {
   background: transparent;
 }
 
+/* ---------- Invoices ---------- */
+.lx-invoice-sum {
+  display: grid;
+  grid-template-columns: auto 140px;
+  justify-content: end;
+  gap: 4px 24px;
+  text-align: right;
+  padding-top: 12px;
+  border-top: 1px solid var(--lx-border);
+}
+
+/* The invoice is a sheet of paper: always light, in either theme. */
+.lx-invoice-paper {
+  max-width: 860px;
+  background: #fff;
+  color: #1f1a22;
+  border: 1px solid var(--lx-border);
+  border-radius: 16px;
+  box-shadow: var(--lx-shadow);
+  padding: 48px 52px;
+  font-size: 14px;
+  line-height: 1.5;
+  position: relative;
+}
+.lx-bi {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.lx-bi-en {
+  font-size: 11px;
+  color: #7a7080;
+}
+.lx-inv-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 2px solid #2b1d30;
+}
+.lx-inv-firm {
+  font-family: var(--lx-font-serif);
+  font-size: 22px;
+  font-weight: 600;
+}
+.lx-inv-title {
+  font-family: var(--lx-font-serif);
+  font-size: 26px;
+}
+.lx-inv-title span {
+  color: #7a7080;
+  font-size: 18px;
+}
+.lx-inv-number {
+  font-weight: 600;
+  margin-top: 4px;
+}
+.lx-inv-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 28px 0;
+}
+.lx-inv-party {
+  margin-top: 8px;
+}
+.lx-inv-dates {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 8px 24px;
+  margin: 0;
+  align-items: center;
+}
+.lx-inv-dates dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 500;
+}
+.lx-inv-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lx-inv-table th {
+  text-align: left;
+  font-weight: 500;
+  padding: 8px 8px;
+  background: #f6f2f5;
+  vertical-align: bottom;
+}
+.lx-inv-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #ece5ea;
+  vertical-align: top;
+}
+.lx-inv-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.lx-inv-table th.num .lx-bi {
+  align-items: flex-end;
+}
+.lx-inv-totals {
+  display: grid;
+  grid-template-columns: auto 150px;
+  justify-content: end;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 20px;
+  text-align: right;
+}
+.lx-inv-totals .lx-bi {
+  align-items: flex-end;
+}
+.lx-inv-grand {
+  padding-top: 10px;
+  border-top: 2px solid #2b1d30;
+  font-size: 16px;
+  font-weight: 600;
+}
+.lx-inv-paid {
+  margin-top: 32px;
+  display: inline-block;
+  padding: 6px 14px;
+  border: 2px solid #2f8052;
+  color: #2f8052;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .lx-invoice-paper {
+    padding: 24px 18px;
+  }
+  .lx-inv-table {
+    font-size: 13px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  .lx-rail,
+  .lx-topbar,
+  .lx-tabs,
+  .lx-ai-fab,
+  .lx-panel,
+  .lx-no-print {
+    display: none !important;
+  }
+  html,
+  body,
+  .lx-shell,
+  .lx-main,
+  .lx-content {
+    background: #fff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .lx-invoice-paper {
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .lx-inv-table th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
 @media (max-width: 1100px) {
   .lx-overview-hero {
     grid-template-columns: minmax(0, 1fr) !important;

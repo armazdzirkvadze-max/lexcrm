@@ -66,6 +66,7 @@ const RESOURCES: ResourceProps[] = [
   { name: "tasks", list: "/tasks" },
   { name: "events", list: "/calendar" },
   { name: "billing", list: "/invoices" },
+  { name: "invoices", list: "/invoices", show: "/invoices/:id" },
 ];
 
 export default function App() {

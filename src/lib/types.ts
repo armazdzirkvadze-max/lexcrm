@@ -55,6 +55,42 @@ export interface BillingEntry {
   status: BillingStatus;
 }
 
+/** Stored invoice status; "Overdue" is shown when a Sent invoice passes its due date. */
+export type InvoiceStatus = "Draft" | "Sent" | "Paid";
+
+/** One invoice line. Billing lines are copied in, so the invoice never changes afterwards. */
+export interface InvoiceLine {
+  /** The billing entry this line came from ("" for a line typed on the invoice). */
+  entryId: string;
+  caseId: string;
+  description: string;
+  date: string;
+  hours: number;
+  rate: number;
+  amount: number;
+}
+
+export interface Invoice {
+  id: string;
+  firmId?: string;
+  /** e.g. DA-2026-001 */
+  number: string;
+  clientId: string;
+  issueDate: string;
+  dueDate: string;
+  status: InvoiceStatus;
+  currency: "USD";
+  /** Percent, e.g. 18 or 0. */
+  vatRate: number;
+  lines: InvoiceLine[];
+  subtotal: number;
+  vat: number;
+  total: number;
+  notes: string;
+  paidDate: string;
+  createdAt: string;
+}
+
 export interface CalEvent {
   id: string;
   firmId?: string;
